@@ -116,4 +116,31 @@ describe("EditableTaskTitle", () => {
 		expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the title")
 		expect(screen.getByRole("textbox", { name: "Task title" })).toBeInTheDocument()
 	})
+
+	it("supports externally controlled editing and hides the inline pencil", () => {
+		const onEditingChange = vi.fn()
+		const { rerender } = render(
+			<EditableTaskTitle
+				isEditing={false}
+				onEditingChange={onEditingChange}
+				showRenameButton={false}
+				task="Original prompt"
+				taskId="task-1"
+			/>,
+		)
+		expect(screen.queryByRole("button", { name: "Rename task" })).not.toBeInTheDocument()
+
+		rerender(
+			<EditableTaskTitle
+				isEditing={true}
+				onEditingChange={onEditingChange}
+				showRenameButton={false}
+				task="Original prompt"
+				taskId="task-1"
+			/>,
+		)
+		const input = screen.getByRole("textbox", { name: "Task title" })
+		fireEvent.keyDown(input, { key: "Escape" })
+		expect(onEditingChange).toHaveBeenCalledWith(false)
+	})
 })

@@ -20,6 +20,9 @@ type EditableTaskTitleProps = {
 	className?: string
 	textClassName?: string
 	buttonClassName?: string
+	isEditing?: boolean
+	onEditingChange?: (isEditing: boolean) => void
+	showRenameButton?: boolean
 	onSaved?: (title: string) => void
 	children?: ReactNode
 }
@@ -37,10 +40,20 @@ export const EditableTaskTitle = ({
 	className,
 	textClassName,
 	buttonClassName,
+	isEditing: controlledIsEditing,
+	onEditingChange,
+	showRenameButton = true,
 	onSaved,
 	children,
 }: EditableTaskTitleProps) => {
-	const [isEditing, setIsEditing] = useState(false)
+	const [internalIsEditing, setInternalIsEditing] = useState(false)
+	const isEditing = controlledIsEditing ?? internalIsEditing
+	const setIsEditing = (value: boolean) => {
+		if (controlledIsEditing === undefined) {
+			setInternalIsEditing(value)
+		}
+		onEditingChange?.(value)
+	}
 	const [draft, setDraft] = useState("")
 	const [isSaving, setIsSaving] = useState(false)
 	const [error, setError] = useState<string>()
@@ -151,7 +164,7 @@ export const EditableTaskTitle = ({
 	return (
 		<div className={cn("group/title flex min-w-0 items-center gap-1", className)}>
 			<div className={cn("min-w-0", textClassName)}>{custom ?? children ?? task}</div>
-			{canRename && (
+			{canRename && showRenameButton && (
 				<Button
 					aria-label="Rename task"
 					className={cn(

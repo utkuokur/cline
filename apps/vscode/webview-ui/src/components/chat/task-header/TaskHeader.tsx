@@ -1,6 +1,5 @@
 import { ClineMessage } from "@shared/ExtensionMessage"
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react"
-import React, { useCallback, useLayoutEffect, useMemo, useState } from "react"
+import React, { useLayoutEffect, useMemo, useState } from "react"
 import { CloudTaskBadge } from "@/components/cloud/CloudTaskBadge"
 import { EditableTaskTitle } from "@/components/common/EditableTaskTitle"
 import Thumbnails from "@/components/common/Thumbnails"
@@ -14,6 +13,7 @@ import CopyTaskButton from "./buttons/CopyTaskButton"
 import DeleteTaskButton from "./buttons/DeleteTaskButton"
 import NewTaskButton from "./buttons/NewTaskButton"
 import OpenDiskConversationHistoryButton from "./buttons/OpenDiskConversationHistoryButton"
+import RenameTaskButton from "./buttons/RenameTaskButton"
 import ContextWindow from "./ContextWindow"
 import { highlightText } from "./Highlights"
 
@@ -70,16 +70,13 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 	onClose,
 	onSendMessage,
 }) => {
-	const {
-		apiConfiguration,
-		currentTaskItem,
-		mode,
-		expandTaskHeader: isTaskExpanded,
-		setExpandTaskHeader: setIsTaskExpanded,
-		environment,
-		currentCloudTask,
-		showCost,
-	} = useExtensionState()
+	const { apiConfiguration, currentTaskItem, mode, environment, currentCloudTask, showCost } = useExtensionState()
+	const isTaskExpanded = true
+
+	const [isTitleEditing, setIsTitleEditing] = useState(false)
+	React.useEffect(() => {
+		setIsTitleEditing(false)
+	}, [currentTaskItem?.id])
 
 	const [isHighlightedTextExpanded, setIsHighlightedTextExpanded] = useState(false)
 	const [isTextOverflowing, setIsTextOverflowing] = useState(false)
@@ -144,8 +141,6 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 	})
 
 	// Event handlers
-	const toggleTaskExpanded = useCallback(() => setIsTaskExpanded(!isTaskExpanded), [setIsTaskExpanded, isTaskExpanded])
-
 	const environmentBorderColor = getEnvironmentColor(environment, "border")
 
 	return (
@@ -163,29 +158,12 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 					borderColor: environmentBorderColor,
 				}}>
 				{/* Task Title */}
-				<div
-					aria-label={isTaskExpanded ? "Collapse task header" : "Expand task header"}
-					className="flex justify-between items-start cursor-pointer"
-					onClick={toggleTaskExpanded}
-					onKeyDown={(e) => {
-						if (e.key === "Enter" || e.key === " ") {
-							e.preventDefault()
-							e.stopPropagation()
-							toggleTaskExpanded()
-						}
-					}}
-					tabIndex={0}>
+				<div className="flex justify-between items-start">
 					<div className="flex flex-wrap gap-y-1 items-center grow min-w-0">
 						<div className="flex justify-between items-center">
-							{isTaskExpanded ? <ChevronDownIcon size="16" /> : <ChevronRightIcon size="16" />}
 							{isTaskExpanded && (
 								<div className="mt-1 flex justify-end cursor-pointer opacity-80 gap-2 mx-2">
 									<CopyTaskButton className={BUTTON_CLASS} taskText={task.text} />
-									<DeleteTaskButton
-										className={BUTTON_CLASS}
-										taskId={currentTaskItem?.id}
-										taskSize={currentTaskItem?.size}
-									/>
 									{/* Only visible in development mode */}
 									{IS_DEV && (
 										<OpenDiskConversationHistoryButton
@@ -202,7 +180,10 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 									canRename={!currentCloudTask}
 									className="w-full"
 									customTitle={currentTaskItem?.customTitle}
+									isEditing={isTitleEditing}
 									key={`collapsed-title-${currentTaskItem?.id ?? task.ts}`}
+									onEditingChange={setIsTitleEditing}
+									showRenameButton={false}
 									task={task.text ?? ""}
 									taskId={currentTaskItem?.id}
 									textClassName="ph-no-capture text-base whitespace-nowrap overflow-hidden text-ellipsis">
@@ -219,9 +200,21 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 									<span className="text-xs sm:text-sm">${totalCost?.toFixed(4)}</span>
 								</div>
 							)}
+							<DeleteTaskButton
+								className={BUTTON_CLASS}
+								taskId={currentTaskItem?.id}
+								taskSize={currentTaskItem?.size}
+							/>
+							{!currentCloudTask && (
+								<RenameTaskButton
+									className={BUTTON_CLASS}
+									onClick={() => setIsTitleEditing(true)}
+									taskId={currentTaskItem?.id}
+								/>
+							)}
+							<NewTaskButton className={cn(BUTTON_CLASS, "shrink-0")} onClick={onClose} />
 						</div>
 					</div>
-					<NewTaskButton className={cn(BUTTON_CLASS, "shrink-0 mt-1")} onClick={onClose} />
 				</div>
 
 				{/* Expand/Collapse Task Details */}
@@ -232,6 +225,9 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 								canRename={!currentCloudTask}
 								className="ph-no-capture px-0.5 text-base font-medium mt-1"
 								customTitle={currentTaskItem.customTitle}
+								isEditing={isTitleEditing}
+								onEditingChange={setIsTitleEditing}
+								showRenameButton={false}
 								task={task.text ?? ""}
 								taskId={currentTaskItem.id}
 							/>
