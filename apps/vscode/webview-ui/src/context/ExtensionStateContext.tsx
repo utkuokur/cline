@@ -293,6 +293,7 @@ export const ExtensionStateContextProvider: React.FC<{
 		globalWorkflowToggles: {},
 		shellIntegrationTimeout: 4000,
 		terminalReuseEnabled: true,
+		showCost: true,
 		vscodeTerminalExecutionMode: "vscodeTerminal",
 		defaultTerminalProfile: "default",
 		isNewUser: false,

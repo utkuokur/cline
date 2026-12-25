@@ -12,7 +12,7 @@ type HistoryPreviewProps = {
 }
 
 const HistoryPreview = ({ showHistoryView }: HistoryPreviewProps) => {
-	const { taskHistory } = useExtensionState()
+	const { taskHistory, showCost } = useExtensionState()
 	const previewItems = useMemo(() => taskHistory.filter((item) => item.ts && item.task).slice(0, 3), [taskHistory])
 	const resolvedCloudStatuses = useResolvedCloudStatuses(previewItems)
 	const isCostVisible = useUsageCostVisibility()
@@ -176,6 +176,7 @@ const HistoryPreview = ({ showHistoryView }: HistoryPreviewProps) => {
 									<span className="history-date">{formatDate(item.ts)}</span>
 									{item.totalCost != null &&
 										item.executionTarget !== "cloud" &&
+										showCost !== false &&
 										isCostVisible(item.apiProvider) && (
 											<span className="history-cost-chip">${item.totalCost.toFixed(2)}</span>
 										)}

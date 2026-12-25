@@ -10,13 +10,29 @@ interface GeneralSettingsSectionProps {
 }
 
 const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionProps) => {
-	const { telemetrySetting, remoteConfigSettings } = useExtensionState()
+	const { telemetrySetting, remoteConfigSettings, showCost } = useExtensionState()
+
+	const handleShowCostChange = (event: Event) => {
+		const target = event.target as HTMLInputElement
+		updateSetting("showCost", target.checked)
+	}
 
 	return (
 		<div>
 			{renderSectionHeader("general")}
 			<Section>
 				<PreferredLanguageSetting />
+
+				<div className="mb-[5px]">
+					<div className="flex items-center gap-2 mb-[5px]">
+						<VSCodeCheckbox checked={showCost !== false} onChange={(event) => handleShowCostChange(event as Event)}>
+							Show API cost
+						</VSCodeCheckbox>
+					</div>
+					<p className="text-sm mt-[5px] text-description">
+						Display estimated API usage costs in the active task header and task history.
+					</p>
+				</div>
 
 				<div className="mb-[5px]">
 					<Tooltip>

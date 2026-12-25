@@ -18,6 +18,7 @@ import { memo, useCallback, useMemo, useState } from "react"
 import { CloudStatusPill } from "@/components/cloud/CloudStatusPill"
 import { EditableTaskTitle } from "@/components/common/EditableTaskTitle"
 import { Button } from "@/components/ui/button"
+import { useExtensionState } from "@/context/ExtensionStateContext"
 import { useUsageCostVisibility } from "@/hooks/useUsageCostVisibility"
 import { cn } from "@/lib/utils"
 import { TaskServiceClient } from "@/services/grpc-client"
@@ -44,6 +45,7 @@ const HistoryViewItem = ({
 	selectedItems,
 }: HistoryViewItemProps) => {
 	const [expanded, setExpanded] = useState(false)
+	const { showCost } = useExtensionState()
 	const isCostVisible = useUsageCostVisibility()
 
 	const isFavoritedItem = useMemo(
@@ -163,7 +165,7 @@ const HistoryViewItem = ({
 					<div className="flex items-center justify-between w-full">
 						<div className="text-description text-xs uppercase">{formatDate(item.ts)}</div>
 						<div className="self-end flex items-center text-xs">
-							{!isCloud && isCostVisible(item.apiProvider) && (
+							{!isCloud && showCost !== false && isCostVisible(item.apiProvider) && (
 								<span className="text-description">${item.totalCost?.toFixed(4) ?? 0}</span>
 							)}
 							{expanded ? (

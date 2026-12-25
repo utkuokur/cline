@@ -59,6 +59,7 @@ export async function getStateToPostToWebview(controller: {
 	const remoteWorkflowToggles = stateManager.getGlobalStateKey("remoteWorkflowToggles")
 	const shellIntegrationTimeout = stateManager.getGlobalSettingsKey("shellIntegrationTimeout")
 	const terminalReuseEnabled = stateManager.getGlobalStateKey("terminalReuseEnabled")
+	const showCost = stateManager.getGlobalStateKey("showCost")
 	const vscodeTerminalExecutionMode = stateManager.getGlobalStateKey("vscodeTerminalExecutionMode")
 	const defaultTerminalProfile = stateManager.getGlobalSettingsKey("defaultTerminalProfile")
 	const isNewUser = stateManager.getGlobalStateKey("isNewUser")
@@ -149,6 +150,7 @@ export async function getStateToPostToWebview(controller: {
 		remoteWorkflowToggles,
 		shellIntegrationTimeout,
 		terminalReuseEnabled,
+		showCost,
 		vscodeTerminalExecutionMode,
 		defaultTerminalProfile,
 		isNewUser,

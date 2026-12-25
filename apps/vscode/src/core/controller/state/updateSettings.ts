@@ -128,6 +128,10 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 			controller.terminalManager?.setTerminalReuseEnabled(!!request.terminalReuseEnabled)
 		}
 
+		if (request.showCost !== undefined) {
+			controller.stateManager.setGlobalState("showCost", request.showCost)
+		}
+
 		if (request.vscodeTerminalExecutionMode !== undefined && request.vscodeTerminalExecutionMode !== "") {
 			const previousMode = controller.stateManager.getGlobalStateKey("vscodeTerminalExecutionMode")
 			const nextMode = request.vscodeTerminalExecutionMode === "backgroundExec" ? "backgroundExec" : "vscodeTerminal"

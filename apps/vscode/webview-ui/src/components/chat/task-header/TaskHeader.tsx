@@ -37,20 +37,29 @@ interface TaskHeaderProps {
 const BUTTON_CLASS = "max-h-3 border-0 font-bold bg-transparent hover:opacity-100 text-foreground"
 
 /**
- * Whether the header may show the task's cost. A cloud task is billed by the
- * cloud service, so its cost is shown only when the sandbox reported usage;
- * the local provider's cost display setting does not apply to it, and an
- * unknown cloud charge must not render as a confirmed $0.0000.
+ * Whether the header may show the task's cost. The user's `showCost`
+ * preference is checked first. A cloud task is billed by the cloud service, so
+ * its cost is shown only when the sandbox reported usage; the local provider's
+ * cost display setting does not apply to it, and an unknown cloud charge must
+ * not render as a confirmed $0.0000.
  */
 export function isTaskCostAvailable(input: {
+	showCost: boolean
 	isCloudTask: boolean
 	cloudUsageAvailable: boolean | undefined
 	localCostAvailable: boolean
 }): boolean {
+	if (!input.showCost) {
+		return false
+	}
 	if (input.isCloudTask) {
 		return input.cloudUsageAvailable === true
 	}
 	return input.localCostAvailable
+}
+
+export function shouldShowTaskWorkingDirectoryBadge(input: { isTaskExpanded: boolean; isCloudTask: boolean }): boolean {
+	return input.isTaskExpanded && !input.isCloudTask
 }
 
 const TaskHeader: React.FC<TaskHeaderProps> = ({
@@ -76,6 +85,7 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 		workspaceRoots,
 		platform,
 		currentCloudTask,
+		showCost,
 	} = useExtensionState()
 
 	const [isHighlightedTextExpanded, setIsHighlightedTextExpanded] = useState(false)
@@ -124,6 +134,7 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 	// previous extension-side hard-coded "openai-codex" check.
 	const usageCostDisplay = useProviderUsageCostDisplay(modeFields.apiProvider)
 	const isCostAvailable = isTaskCostAvailable({
+		showCost: showCost !== false,
 		isCloudTask: !!currentCloudTask,
 		cloudUsageAvailable: currentTaskItem?.cloudUsageAvailable,
 		localCostAvailable:
@@ -210,11 +221,13 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({
 							{currentCloudTask ? (
 								<CloudTaskBadge cloudTask={currentCloudTask} />
 							) : (
-								<TaskWorkingDirectoryBadge
-									platform={platform}
-									taskCwd={currentTaskItem?.cwdOnTaskInitialization}
-									workspaceRoots={workspaceRoots}
-								/>
+								shouldShowTaskWorkingDirectoryBadge({ isTaskExpanded, isCloudTask: !!currentCloudTask }) && (
+									<TaskWorkingDirectoryBadge
+										platform={platform}
+										taskCwd={currentTaskItem?.cwdOnTaskInitialization}
+										workspaceRoots={workspaceRoots}
+									/>
+								)
 							)}
 							{isCostAvailable && (
 								<div

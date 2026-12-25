@@ -63,10 +63,11 @@ function basename(p: string, platform: Platform): string {
 }
 
 /**
- * Persistent task-header chip shown when a task's working directory lies
- * outside the folder(s) open in this window (e.g. a task resumed from the
- * CLI or from another workspace). Cline reads, edits, and runs commands in
- * the task's own cwd, so the mismatch must stay visible for the whole task.
+ * Expanded-header chip shown when a task's working directory lies outside the
+ * folder(s) open in this window (e.g. a task resumed from the CLI or another
+ * workspace). Cline reads, edits, and runs commands in the task's own cwd, so
+ * the mismatch remains available in the expanded details without crowding the
+ * collapsed header.
  */
 const TaskWorkingDirectoryBadge: React.FC<{
 	taskCwd?: string
