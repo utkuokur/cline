@@ -72,7 +72,7 @@ export const DiffEditRow = memo<DiffEditRowProps>(({ patch, path, isLoading, sta
 
 const FileBlock = memo<{ file: Patch; isStreaming: boolean; startLineNumber?: number; canOpenFile: boolean }>(
 	({ file, isStreaming, startLineNumber, canOpenFile }) => {
-		const [isExpanded, setIsExpanded] = useState(true)
+		const [isExpanded, setIsExpanded] = useState(false)
 		const scrollContainerRef = useRef<HTMLDivElement>(null)
 		const shouldFollowRef = useRef(true)
 		const isProgrammaticScrollRef = useRef(false)

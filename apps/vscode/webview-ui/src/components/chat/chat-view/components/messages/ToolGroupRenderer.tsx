@@ -1,5 +1,6 @@
 import { ClineMessage, ClineSayTool } from "@shared/ExtensionMessage"
 import { StringRequest } from "@shared/proto/cline/common"
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react"
 import { memo, useCallback, useMemo, useState } from "react"
 import { TypewriterText } from "@/components/chat/TypewriterText"
 import { cleanPathPrefix } from "@/components/common/CodeAccordian"
@@ -110,6 +111,7 @@ const getCurrentActivities = (allMessages: ClineMessage[]): ClineMessage[] => {
  */
 export const ToolGroupRenderer = memo(({ messages, allMessages, isLastGroup }: ToolGroupRendererProps) => {
 	const [expandedItems, setExpandedItems] = useState<Record<number, boolean>>({})
+	const [isGroupExpanded, setIsGroupExpanded] = useState(false)
 
 	// Filter out tools in the "current activities" range (being shown in loading state)
 	const filteredMessages = useMemo(() => getToolsNotInCurrentActivities(messages, allMessages), [messages, allMessages])
@@ -154,6 +156,8 @@ export const ToolGroupRenderer = memo(({ messages, allMessages, isLastGroup }: T
 	}, [completedTools, activeTools])
 
 	const summary = getToolGroupSummaryFromParsedTools(completedTools.map((item) => item.parsedTool))
+	const isReadOnlyGroup = allTools.length > 0 && allTools.every((item) => item.parsedTool.tool === "readFile")
+	const groupTitle = isReadOnlyGroup ? "Reading files ..." : summary
 
 	const handleOpenFile = useCallback((filePath: string) => {
 		FileServiceClient.openFileRelativePath(StringRequest.create({ value: filePath })).catch((err) =>
@@ -172,69 +176,78 @@ export const ToolGroupRenderer = memo(({ messages, allMessages, isLastGroup }: T
 
 	return (
 		<div className={cn("px-4 py-2 ml-1 text-description")}>
-			{/* Header */}
-			<div className="text-[13px] text-description font-semibold mb-1">{summary}:</div>
+			<Button
+				aria-expanded={isGroupExpanded}
+				aria-label={isGroupExpanded ? "Hide tool details" : "Show tool details"}
+				className="flex items-center gap-1 text-[13px] text-description font-semibold mb-1 px-0"
+				onClick={() => setIsGroupExpanded((expanded) => !expanded)}
+				size="icon"
+				variant="text">
+				{isGroupExpanded ? <ChevronDownIcon className="size-3" /> : <ChevronRightIcon className="size-3" />}
+				<span>{groupTitle}</span>
+			</Button>
 
-			{/* Content - unified list of completed + active tools */}
-			<div className="min-w-0">
-				{allTools.map(({ tool, parsedTool, isActive, activityText }) => {
-					const info = getToolDisplayInfo(parsedTool)
-					if (!info) {
-						return null
-					}
+			{isGroupExpanded && (
+				<div className="min-w-0">
+					{allTools.map(({ tool, parsedTool, isActive, activityText }) => {
+						const info = getToolDisplayInfo(parsedTool)
+						if (!info) {
+							return null
+						}
 
-					const isExpandable = EXPANDABLE_TOOLS.has(parsedTool.tool)
-					const isItemExpanded = expandedItems[tool.ts] ?? false
-					const content = parsedTool.content || null
+						const isExpandable = EXPANDABLE_TOOLS.has(parsedTool.tool)
+						const isItemExpanded = expandedItems[tool.ts] ?? false
+						const content = parsedTool.content || null
 
-					// Active items render with "Reading..." TypewriterText (match completed item structure exactly)
-					if (isActive && activityText) {
+						// Active items render with "Reading..." TypewriterText (match completed item structure exactly)
+						if (isActive && activityText) {
+							return (
+								<div className="min-w-0" key={tool.ts}>
+									{/* ACTIVE "READING..." ITEM STYLING - Modify vertical spacing here via py-0 and -my-0.5 */}
+									<Button
+										className="flex items-center gap-[3px] text-[13px] text-description py-[1px] min-w-0 max-w-full px-0 leading-tight -my-0.5"
+										disabled
+										size="icon"
+										variant="text">
+										<info.icon className="opacity-70 shrink-0 size-[12px]" />
+										<span className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-left text-[13px]">
+											<TypewriterText speed={15} text={activityText} />
+										</span>{" "}
+									</Button>
+								</div>
+							)
+						}
+
+						// Completed items render normally (clickable)
 						return (
 							<div className="min-w-0" key={tool.ts}>
-								{/* ACTIVE "READING..." ITEM STYLING - Modify vertical spacing here via py-0 and -my-0.5 */}
 								<Button
-									className="flex items-center gap-[3px] text-[13px] text-description py-[1px] min-w-0 max-w-full px-0 leading-tight -my-0.5"
-									disabled
+									className="flex items-center gap-[3px] cursor-pointer text-[13px] text-description py-[1px] hover:text-link min-w-0 max-w-full px-0 leading-tight -my-0.5"
+									onClick={() => (isExpandable ? handleItemToggle(tool.ts) : handleOpenFile(info.path))}
 									size="icon"
 									variant="text">
 									<info.icon className="opacity-70 shrink-0 size-[12px]" />
-									<span className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-left text-[13px]">
-										<TypewriterText speed={15} text={activityText} />
-									</span>{" "}
+									<span
+										className={cn(
+											"flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-left [direction:rtl] text-[13px]",
+											{
+												"[direction:ltr]": !!info.displayText,
+											},
+										)}>
+										{(info.displayText || cleanPathPrefix(info.path)) + "\u200E"}
+									</span>
 								</Button>
+								{/* Expanded content for folders/search/definitions - file lists only */}
+								{isExpandable && isItemExpanded && content && (
+									<pre className="m-1 ml-4 text-xs opacity-80 whitespace-pre-wrap break-words p-2 max-h-40 overflow-auto rounded-xs">
+										{content}
+									</pre>
+								)}
 							</div>
 						)
-					}
-
-					// Completed items render normally (clickable)
-					return (
-						<div className="min-w-0" key={tool.ts}>
-							<Button
-								className="flex items-center gap-[3px] cursor-pointer text-[13px] text-description py-[1px] hover:text-link min-w-0 max-w-full px-0 leading-tight -my-0.5"
-								onClick={() => (isExpandable ? handleItemToggle(tool.ts) : handleOpenFile(info.path))}
-								size="icon"
-								variant="text">
-								<info.icon className="opacity-70 shrink-0 size-[12px]" />
-								<span
-									className={cn(
-										"flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis text-left [direction:rtl] text-[13px]",
-										{
-											"[direction:ltr]": !!info.displayText,
-										},
-									)}>
-									{(info.displayText || cleanPathPrefix(info.path)) + "\u200E"}
-								</span>
-							</Button>
-							{/* Expanded content for folders/search/definitions - file lists only */}
-							{isExpandable && isItemExpanded && content && (
-								<pre className="m-1 ml-4 text-xs opacity-80 whitespace-pre-wrap break-words p-2 max-h-40 overflow-auto rounded-xs">
-									{content}
-								</pre>
-							)}
-						</div>
-					)
-				})}
-			</div>
+					})}
+				</div>
+			)}
 		</div>
 	)
 })
@@ -358,6 +371,10 @@ function formatSearchDisplay(regex: string, path: string, filePattern?: string):
  * Get summary label for a tool group - shows what's been added to context.
  */
 export function getToolGroupSummaryFromParsedTools(tools: ClineSayTool[]): string {
+	if (tools.length > 0 && tools.every((tool) => tool.tool === "readFile")) {
+		return "Reading files ..."
+	}
+
 	const counts = { read: 0, list: 0, search: 0, def: 0 }
 
 	for (const tool of tools) {

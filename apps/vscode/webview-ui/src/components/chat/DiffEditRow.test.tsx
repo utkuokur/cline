@@ -35,3 +35,15 @@ describe("DiffEditRow", () => {
 		expect(screen.queryByTitle("Open file in editor")).toBeNull()
 	})
 })
+
+it("keeps diff lines collapsed until the file block is opened", () => {
+	render(<DiffEditRow patch={patch} path="src/app.ts" />)
+
+	expect(screen.queryByText("old line")).not.toBeInTheDocument()
+	expect(screen.queryByText("new line")).not.toBeInTheDocument()
+
+	fireEvent.click(screen.getByRole("button", { name: /src\/app\.ts/ }))
+
+	expect(screen.getByText("old line")).toBeInTheDocument()
+	expect(screen.getByText("new line")).toBeInTheDocument()
+})
