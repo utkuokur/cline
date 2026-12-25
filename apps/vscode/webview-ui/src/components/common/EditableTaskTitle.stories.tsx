@@ -37,6 +37,8 @@ const header = (customTitle?: string, expandTaskHeader = false): Story => ({
 		<TaskHeader
 			cacheReads={180}
 			cacheWrites={350}
+			compactDisabled={false}
+			compactTask={async () => false}
 			doesModelSupportPromptCache
 			onClose={() => {}}
 			task={{ ts: Date.now(), type: "say", say: "task", text: prompt }}
