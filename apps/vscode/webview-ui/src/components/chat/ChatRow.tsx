@@ -729,19 +729,6 @@ export const ChatRowContent = memo(
 			prevCommandExecutingRef.current = isCommandExecuting
 		}, [isCommandMessage, isCommandExecuting])
 
-		// Auto-expand when command starts executing (only if running > 500ms)
-		useEffect(() => {
-			if (isCommandMessage && isCommandExecuting && !isExpanded) {
-				// Wait 500ms before auto-expanding to avoid animating fast commands
-				const timer = setTimeout(() => {
-					// Expand after 500ms
-					onToggleExpand(message.ts, { preserveAutoScroll: true })
-				}, 500)
-
-				return () => clearTimeout(timer)
-			}
-		}, [isCommandMessage, isCommandExecuting, isExpanded, onToggleExpand, message.ts])
-
 		if (message.ask === "command" || message.say === "command") {
 			return (
 				<CommandOutputRow
@@ -750,10 +737,12 @@ export const ChatRowContent = memo(
 					isCommandCompleted={isCommandCompleted}
 					isCommandExecuting={isCommandExecuting}
 					isCommandPending={isCommandPending}
+					isExpanded={isExpanded}
 					isOutputFullyExpanded={isOutputFullyExpanded}
 					message={message}
 					onCancelCommand={onCancelCommand}
 					onOutputChange={onLastRowContentChange}
+					onToggleExpand={handleToggle}
 					setIsOutputFullyExpanded={setIsOutputFullyExpanded}
 					title={title}
 				/>
@@ -906,10 +895,10 @@ export const ChatRowContent = memo(
 						return (
 							<div>
 								<ThinkingRow
-									isExpanded={(isReasoningStreaming && hasReasoningText) || isExpanded}
+									isExpanded={isExpanded}
 									isStreaming={isReasoningStreaming}
 									isVisible={true}
-									onToggle={isReasoningStreaming ? undefined : handleToggle}
+									onToggle={handleToggle}
 									reasoningContent={message.text}
 									showChevron={!isReasoningStreaming || hasReasoningText}
 									showTitle={true}

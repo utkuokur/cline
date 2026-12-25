@@ -1,6 +1,7 @@
-import { act, render, waitFor } from "@testing-library/react"
+import type { ClineMessage } from "@shared/ExtensionMessage"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { CommandOutputContent } from "./CommandOutputRow"
+import { CommandOutputContent, CommandOutputRow } from "./CommandOutputRow"
 
 vi.mock("../common/CodeBlock", () => ({
 	default: ({ source }: { source: string }) => <pre>{source}</pre>,
@@ -75,5 +76,33 @@ describe("CommandOutputContent", () => {
 
 		await act(async () => {})
 		expect(onOutputChange).not.toHaveBeenCalled()
+	})
+
+	describe("CommandOutputRow", () => {
+		const message: ClineMessage = { ts: 1, type: "ask", ask: "command", text: "echo secret" }
+		const baseProps = {
+			isOutputFullyExpanded: false,
+			message,
+			setIsOutputFullyExpanded: vi.fn(),
+			title: <span>Cline wants to execute this command:</span>,
+		}
+
+		it("hides command text and output until the header is expanded", () => {
+			const onToggleExpand = vi.fn()
+			render(<CommandOutputRow {...baseProps} isExpanded={false} onToggleExpand={onToggleExpand} />)
+
+			expect(screen.getByText("Cline wants to execute this command:")).toBeInTheDocument()
+			expect(screen.queryByText(/echo secret/)).not.toBeInTheDocument()
+
+			fireEvent.click(screen.getByRole("button", { name: "Show command details" }))
+			expect(onToggleExpand).toHaveBeenCalledTimes(1)
+		})
+
+		it("shows command details after expansion", () => {
+			render(<CommandOutputRow {...baseProps} isExpanded={true} onToggleExpand={vi.fn()} />)
+
+			expect(screen.getByRole("button", { name: "Hide command details" })).toBeInTheDocument()
+			expect(screen.getByText(/echo secret/)).toBeInTheDocument()
+		})
 	})
 })

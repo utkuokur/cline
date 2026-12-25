@@ -36,5 +36,6 @@ describe("ThinkingRow", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: /Thinking/i }))
 		expect(onToggle).toHaveBeenCalledTimes(1)
+		expect(screen.queryByText("some reasoning")).not.toBeInTheDocument()
 	})
 })

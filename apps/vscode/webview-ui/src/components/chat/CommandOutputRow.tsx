@@ -1,6 +1,7 @@
 import { COMMAND_OUTPUT_STRING, COMMAND_REQ_APP_STRING } from "@shared/combineCommandSequences"
 import { ClineMessage } from "@shared/ExtensionMessage"
 import { StringRequest } from "@shared/proto/cline/common"
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react"
 import { memo, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -124,9 +125,11 @@ export const CommandOutputRow = memo(
 		onCancelCommand,
 		icon,
 		title,
+		isExpanded,
 		isOutputFullyExpanded,
 		setIsOutputFullyExpanded,
 		onOutputChange,
+		onToggleExpand,
 	}: {
 		message: ClineMessage
 		isCommandExecuting?: boolean
@@ -136,9 +139,11 @@ export const CommandOutputRow = memo(
 		onCancelCommand?: () => void
 		icon?: JSX.Element | null
 		title?: JSX.Element | null
+		isExpanded: boolean
 		isOutputFullyExpanded: boolean
 		setIsOutputFullyExpanded: (expanded: boolean) => void
 		onOutputChange?: () => void
+		onToggleExpand: () => void
 	}) => {
 		const splitMessage = (text: string) => {
 			const outputIndex = text.indexOf(COMMAND_OUTPUT_STRING)
@@ -178,73 +183,84 @@ export const CommandOutputRow = memo(
 
 		const commandHeader = (
 			<div className="flex items-center gap-2.5 mb-3">
-				{icon}
-				{title}
+				<Button
+					aria-expanded={isExpanded}
+					aria-label={isExpanded ? "Hide command details" : "Show command details"}
+					className="flex items-center gap-2.5 text-left"
+					onClick={onToggleExpand}
+					size="icon"
+					variant="icon">
+					{isExpanded ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
+					{icon}
+					{title}
+				</Button>
 			</div>
 		)
 
 		return (
 			<>
 				{commandHeader}
-				<div
-					className="bg-code rounded-sm border border-editor-group-border"
-					style={{
-						transition: "all 0.3s ease-in-out",
-					}}>
-					{command && (
-						<div className="bg-code flex items-center justify-between px-2 py-2.5 border-b border-editor-group-border rounded-sm rounded-b-none overflow-hidden">
-							<div className="flex items-center gap-2 flex-1 m-w-0">
-								<div
-									className={cn("bg-description rounded-full w-2 h-2 shrink-0", {
-										"bg-success animate-pulse": isCommandExecuting,
-										"bg-editor-warning-foreground": isCommandPending,
-									})}
-								/>
-								<span
-									className={cn("text-description font-medium text-base shrink-0", {
-										"text-success": isCommandExecuting,
-										"text-editor-warning-foreground": isCommandPending,
-									})}>
-									{getCommandStatusText(isCommandExecuting, isCommandPending, isCommandCompleted)}
-								</span>
+				{isExpanded && (
+					<div
+						className="bg-code rounded-sm border border-editor-group-border"
+						style={{
+							transition: "all 0.3s ease-in-out",
+						}}>
+						{command && (
+							<div className="bg-code flex items-center justify-between px-2 py-2.5 border-b border-editor-group-border rounded-sm rounded-b-none overflow-hidden">
+								<div className="flex items-center gap-2 flex-1 m-w-0">
+									<div
+										className={cn("bg-description rounded-full w-2 h-2 shrink-0", {
+											"bg-success animate-pulse": isCommandExecuting,
+											"bg-editor-warning-foreground": isCommandPending,
+										})}
+									/>
+									<span
+										className={cn("text-description font-medium text-base shrink-0", {
+											"text-success": isCommandExecuting,
+											"text-editor-warning-foreground": isCommandPending,
+										})}>
+										{getCommandStatusText(isCommandExecuting, isCommandPending, isCommandCompleted)}
+									</span>
+								</div>
+								<div className="flex items-center gap-2 shrink-0">
+									{showCancelButton && (
+										<Button
+											onClick={(e) => {
+												e.stopPropagation()
+												if (isBackgroundExec) {
+													onCancelCommand?.()
+												} else {
+													// For regular terminal mode, show a message
+													alert(
+														"This command is running in the VSCode terminal. You can manually stop it using Ctrl+C in the terminal, or switch to Background Execution mode in settings for cancellable commands.",
+													)
+												}
+											}}
+											size="sm"
+											variant="secondary">
+											{isBackgroundExec ? "cancel" : "stop"}
+										</Button>
+									)}
+								</div>
 							</div>
-							<div className="flex items-center gap-2 shrink-0">
-								{showCancelButton && (
-									<Button
-										onClick={(e) => {
-											e.stopPropagation()
-											if (isBackgroundExec) {
-												onCancelCommand?.()
-											} else {
-												// For regular terminal mode, show a message
-												alert(
-													"This command is running in the VSCode terminal. You can manually stop it using Ctrl+C in the terminal, or switch to Background Execution mode in settings for cancellable commands.",
-												)
-											}
-										}}
-										size="sm"
-										variant="secondary">
-										{isBackgroundExec ? "cancel" : "stop"}
-									</Button>
-								)}
-							</div>
+						)}
+
+						<div className="bg-code opacity-60 text-sm">
+							<CodeBlock forceWrap={true} source={`${"```"}shell\n${command}\n${"```"}`} />
 						</div>
-					)}
 
-					<div className="bg-code opacity-60 text-sm">
-						<CodeBlock forceWrap={true} source={`${"```"}shell\n${command}\n${"```"}`} />
+						{output.length > 0 && (
+							<CommandOutputContent
+								isContainerExpanded={true}
+								isOutputFullyExpanded={isOutputFullyExpanded}
+								onOutputChange={onOutputChange}
+								onToggle={() => setIsOutputFullyExpanded(!isOutputFullyExpanded)}
+								output={output}
+							/>
+						)}
 					</div>
-
-					{output.length > 0 && (
-						<CommandOutputContent
-							isContainerExpanded={true}
-							isOutputFullyExpanded={isOutputFullyExpanded}
-							onToggle={() => setIsOutputFullyExpanded(!isOutputFullyExpanded)}
-							onOutputChange={onOutputChange}
-							output={output}
-						/>
-					)}
-				</div>
+				)}
 				{requestsApproval && (
 					<div className="flex items-center gap-2.5 p-2 text-[12px] text-editor-warning-foreground">
 						<i className="codicon codicon-warning" />
