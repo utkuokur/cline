@@ -12,7 +12,7 @@ const meta: Meta<typeof TaskHeader> = {
 		docs: {
 			description: {
 				component:
-					"TaskHeader displays task information, token usage, cost, and provides controls for task management. It includes expandable details, context window visualization, and task timeline.",
+					"TaskHeader shows an editable title, optional cost or cloud status, and task actions in a minimal single-row layout.",
 			},
 		},
 	},
@@ -92,13 +92,13 @@ export const Collapsed: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: "TaskHeader in collapsed state showing task title, cost, and new task button.",
+				story: "Minimal header with title and task actions.",
 			},
 		},
 	},
 }
 
-export const Expanded: Story = {
+export const HeaderActions: Story = {
 	args: {
 		task: createTask("Create a responsive navigation component for a React application"),
 		tokensIn: 2500,
@@ -122,7 +122,7 @@ export const Expanded: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: "TaskHeader in expanded state showing full task details, context window, and timeline.",
+				story: "Minimal header with title and task actions.",
 			},
 		},
 	},
