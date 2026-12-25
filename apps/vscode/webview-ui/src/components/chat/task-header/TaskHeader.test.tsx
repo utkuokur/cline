@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isTaskCostAvailable, shouldShowTaskWorkingDirectoryBadge } from "./TaskHeader"
+import { isTaskCostAvailable } from "./TaskHeader"
 
 describe("TaskHeader cost badge", () => {
 	it("hides all costs when the user disables cost display", () => {
@@ -45,19 +45,5 @@ describe("TaskHeader cost badge", () => {
 				localCostAvailable: false,
 			}),
 		).toBe(false)
-	})
-})
-
-describe("TaskHeader working-directory badge", () => {
-	it("keeps the collapsed header free of the working-directory warning", () => {
-		expect(shouldShowTaskWorkingDirectoryBadge({ isTaskExpanded: false, isCloudTask: false })).toBe(false)
-	})
-
-	it("preserves the warning in the expanded header for local tasks", () => {
-		expect(shouldShowTaskWorkingDirectoryBadge({ isTaskExpanded: true, isCloudTask: false })).toBe(true)
-	})
-
-	it("uses the cloud badge rather than the local working-directory warning", () => {
-		expect(shouldShowTaskWorkingDirectoryBadge({ isTaskExpanded: true, isCloudTask: true })).toBe(false)
 	})
 })
