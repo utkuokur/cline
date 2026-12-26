@@ -7,7 +7,7 @@ import { PlanActMode, UpdateSettingsRequest } from "@shared/proto/cline/state"
 import { type SlashCommand } from "@shared/slashCommands"
 
 import { VSCodeButton } from "@vscode/webview-ui-toolkit/react"
-import { PaperclipIcon, TriangleAlertIcon } from "lucide-react"
+import { AtSignIcon, PaperclipIcon, TriangleAlertIcon } from "lucide-react"
 import type React from "react"
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -215,6 +215,10 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			cloudTaskTarget,
 			currentCloudTask,
 			cloudModelId,
+			showModelButton,
+			showAddContextButton,
+			showMcpServersButton,
+			showRulesButton,
 		} = useExtensionState()
 		// Cloud sessions are Act-only (like the desktop app and the cloud dashboard).
 		// While a cloud task is shown, or a new task is about to run in the cloud,
@@ -1030,6 +1034,47 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			[updateCursorPosition],
 		)
 
+		const handleContextButtonClick = useCallback(() => {
+			// Focus the textarea first
+			textAreaRef.current?.focus()
+
+			// If input is empty, just insert @
+			if (!inputValue.trim()) {
+				const event = {
+					target: {
+						value: "@",
+						selectionStart: 1,
+					},
+				} as React.ChangeEvent<HTMLTextAreaElement>
+				handleInputChange(event)
+				updateHighlights()
+				return
+			}
+
+			// If input ends with space or is empty, just append @
+			if (inputValue.endsWith(" ")) {
+				const event = {
+					target: {
+						value: `${inputValue}@`,
+						selectionStart: inputValue.length + 1,
+					},
+				} as React.ChangeEvent<HTMLTextAreaElement>
+				handleInputChange(event)
+				updateHighlights()
+				return
+			}
+
+			// Otherwise add space then @
+			const event = {
+				target: {
+					value: `${inputValue} @`,
+					selectionStart: inputValue.length + 2,
+				},
+			} as React.ChangeEvent<HTMLTextAreaElement>
+			handleInputChange(event)
+			updateHighlights()
+		}, [inputValue, handleInputChange, updateHighlights])
+
 		// Ollama and LM Studio models are chosen from the Local Models tab.
 		const opensLocalModels = !cloudActOnly && isLocalRuntime(selectedProvider)
 		const handleModelButtonClick = () => {
@@ -1101,11 +1146,25 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 
 		const handleTitleBarControlRef = useRef<(control: ComposerControl) => void>(() => {})
 		handleTitleBarControlRef.current = (control) => {
+			if (control === "model") {
+				handleModelButtonClick()
+				return
+			}
 			navigateToChat()
-			if (control !== "files") {
-				setOpenMenu((current) => (current === control ? null : control))
-			} else if (!shouldDisableFilesAndImages) {
-				onSelectFilesAndImages()
+			switch (control) {
+				case "context":
+					// The chat may still be hidden behind another view, and a hidden textarea cannot take the focus.
+					if (!cloudActOnly) {
+						setTimeout(handleContextButtonClick)
+					}
+					break
+				case "files":
+					if (!shouldDisableFilesAndImages) {
+						onSelectFilesAndImages()
+					}
+					break
+				default:
+					setOpenMenu((current) => (current === control ? null : control))
 			}
 		}
 		useEffect(() => {
@@ -1119,7 +1178,7 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			})
 		}, [showNavbar])
 
-		const titleBarModelName = getShortModelName(modelDisplayName)
+		const titleBarModelName = showModelButton ? getShortModelName(modelDisplayName) : ""
 		useEffect(() => {
 			if (!showNavbar) {
 				UiServiceClient.setModelLabel(StringRequest.create({ value: titleBarModelName })).catch((error) =>
@@ -1364,24 +1423,42 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 		}
 
 		// MCP servers and rules/workflows/hooks/skills configure this machine, not the cloud sandbox. The VS Code title bar
-		// always offers them, so there they stay available.
+		// offers them in both cases, so there they stay available.
 		const menus = (!cloudActOnly || !showNavbar) && (
 			<>
 				<ServersToggleModal
 					isVisible={openMenu === "servers"}
 					onVisibleChange={handleMenuVisibleChange("servers")}
-					showButton={showNavbar}
+					showButton={showNavbar && !!showMcpServersButton}
 				/>
 				<ClineRulesToggleModal
 					isVisible={openMenu === "rules"}
 					onVisibleChange={handleMenuVisibleChange("rules")}
-					showButton={showNavbar}
+					showButton={showNavbar && !!showRulesButton}
 				/>
 			</>
 		)
 
 		const navbarControls = (
 			<ButtonGroup className="absolute top-0 left-0 right-0 ease-in-out w-full h-5 z-10 flex items-center">
+				{showAddContextButton && !cloudActOnly && (
+					<Tooltip>
+						<TooltipContent>Add Context</TooltipContent>
+						<TooltipTrigger>
+							<VSCodeButton
+								appearance="icon"
+								aria-label="Add Context"
+								className="p-0 m-0 flex items-center"
+								data-testid="context-button"
+								onClick={handleContextButtonClick}>
+								<ButtonContainer>
+									<AtSignIcon size={12} />
+								</ButtonContainer>
+							</VSCodeButton>
+						</TooltipTrigger>
+					</Tooltip>
+				)}
+
 				<Tooltip>
 					<TooltipContent>Add Files & Images</TooltipContent>
 					<TooltipTrigger>
@@ -1405,18 +1482,20 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 
 				{menus}
 
-				<ModelContainer>
-					<ModelButtonWrapper>
-						<ModelDisplayButton
-							disabled={false}
-							onClick={handleModelButtonClick}
-							role="button"
-							tabIndex={0}
-							title={opensLocalModels ? "Open Local Models" : "Open API Settings"}>
-							<ModelButtonContent className="text-xs">{modelDisplayName}</ModelButtonContent>
-						</ModelDisplayButton>
-					</ModelButtonWrapper>
-				</ModelContainer>
+				{showModelButton && (
+					<ModelContainer>
+						<ModelButtonWrapper>
+							<ModelDisplayButton
+								disabled={false}
+								onClick={handleModelButtonClick}
+								role="button"
+								tabIndex={0}
+								title={opensLocalModels ? "Open Local Models" : "Open API Settings"}>
+								<ModelButtonContent className="text-xs">{modelDisplayName}</ModelButtonContent>
+							</ModelDisplayButton>
+						</ModelButtonWrapper>
+					</ModelContainer>
+				)}
 			</ButtonGroup>
 		)
 

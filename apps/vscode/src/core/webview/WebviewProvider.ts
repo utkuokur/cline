@@ -70,6 +70,9 @@ export abstract class WebviewProvider {
 	 */
 	setModelLabel(_label: string): void {}
 
+	/** Applies the settings in TOP_BAR_BUTTON_SETTINGS on hosts that draw the buttons outside the webview. */
+	updateTopBarButtons(): void {}
+
 	/**
 	 * Defines and returns the HTML that should be rendered within the webview panel.
 	 *

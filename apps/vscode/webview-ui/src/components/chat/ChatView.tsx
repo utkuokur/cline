@@ -392,7 +392,7 @@ const ChatView = ({ isHidden, showAnnouncement, hideAnnouncement, showHistoryVie
 	return (
 		<ChatLayout isHidden={isHidden}>
 			<div className="flex flex-col flex-1 overflow-hidden">
-				{showNavbar && <Navbar startNewTask={messageHandlers.startNewTask} />}
+				{showNavbar && <Navbar />}
 				<ClineProviderStageNotice />
 				{task ? (
 					<TaskSection

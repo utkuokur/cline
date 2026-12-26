@@ -6,12 +6,14 @@ import GeneralSettingsSection from "./GeneralSettingsSection"
 const mocks = vi.hoisted(() => ({
 	updateSetting: vi.fn(),
 	showCost: undefined as boolean | undefined,
+	buttons: {} as Record<string, boolean>,
 }))
 
 vi.mock("@/context/ExtensionStateContext", () => ({
 	useExtensionState: () => ({
 		remoteConfigSettings: {},
 		showCost: mocks.showCost,
+		...mocks.buttons,
 		telemetrySetting: "unset",
 	}),
 }))
@@ -66,5 +68,30 @@ describe("GeneralSettingsSection cost preference", () => {
 		fireEvent.click(checkbox)
 
 		expect(mocks.updateSetting).toHaveBeenCalledWith("showCost", false)
+	})
+})
+
+describe("GeneralSettingsSection top bar buttons", () => {
+	beforeEach(() => {
+		mocks.updateSetting.mockReset()
+	})
+
+	it.each([
+		["Show model", "showModelButton"],
+		["Show Add Context button", "showAddContextButton"],
+		["Show MCP servers button", "showMcpServersButton"],
+		["Show rules and skills button", "showRulesButton"],
+	])("%s turns %s off and on", (name, setting) => {
+		mocks.buttons = { [setting]: true }
+		const { rerender } = render(<GeneralSettingsSection renderSectionHeader={() => null} />)
+		expect(screen.getByRole("checkbox", { name })).toBeChecked()
+		fireEvent.click(screen.getByRole("checkbox", { name }))
+		expect(mocks.updateSetting).toHaveBeenLastCalledWith(setting, false)
+
+		mocks.buttons = { [setting]: false }
+		rerender(<GeneralSettingsSection renderSectionHeader={() => null} />)
+		expect(screen.getByRole("checkbox", { name })).not.toBeChecked()
+		fireEvent.click(screen.getByRole("checkbox", { name }))
+		expect(mocks.updateSetting).toHaveBeenLastCalledWith(setting, true)
 	})
 })

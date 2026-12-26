@@ -60,6 +60,10 @@ export async function getStateToPostToWebview(controller: {
 	const shellIntegrationTimeout = stateManager.getGlobalSettingsKey("shellIntegrationTimeout")
 	const terminalReuseEnabled = stateManager.getGlobalStateKey("terminalReuseEnabled")
 	const showCost = stateManager.getGlobalStateKey("showCost")
+	const showModelButton = stateManager.getGlobalStateKey("showModelButton")
+	const showAddContextButton = stateManager.getGlobalStateKey("showAddContextButton")
+	const showMcpServersButton = stateManager.getGlobalStateKey("showMcpServersButton")
+	const showRulesButton = stateManager.getGlobalStateKey("showRulesButton")
 	const vscodeTerminalExecutionMode = stateManager.getGlobalStateKey("vscodeTerminalExecutionMode")
 	const defaultTerminalProfile = stateManager.getGlobalSettingsKey("defaultTerminalProfile")
 	const isNewUser = stateManager.getGlobalStateKey("isNewUser")
@@ -151,6 +155,10 @@ export async function getStateToPostToWebview(controller: {
 		shellIntegrationTimeout,
 		terminalReuseEnabled,
 		showCost,
+		showModelButton,
+		showAddContextButton,
+		showMcpServersButton,
+		showRulesButton,
 		vscodeTerminalExecutionMode,
 		defaultTerminalProfile,
 		isNewUser,

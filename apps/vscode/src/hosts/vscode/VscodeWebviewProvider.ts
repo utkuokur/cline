@@ -2,9 +2,11 @@ import { sendShowWebviewEvent } from "@core/controller/ui/subscribeToShowWebview
 import { WebviewProvider } from "@core/webview"
 import * as vscode from "vscode"
 import { handleGrpcRequest, handleGrpcRequestCancel } from "@/core/controller/grpc-handler"
+import { StateManager } from "@/core/storage/StateManager"
 import { HostProvider } from "@/hosts/host-provider"
 import { ExtensionRegistryInfo } from "@/registry"
 import { telemetryService } from "@/services/telemetry"
+import { TOP_BAR_BUTTON_SETTINGS } from "@/shared/composer-controls"
 import type { ExtensionMessage } from "@/shared/ExtensionMessage"
 import { Logger } from "@/shared/services/Logger"
 import { WebviewMessage } from "@/shared/WebviewMessage"
@@ -46,6 +48,12 @@ export class VscodeWebviewProvider extends WebviewProvider implements vscode.Web
 		if (this.webview) {
 			// VS Code shows this as "Cline: <label>"; undefined restores the plain "Cline".
 			this.webview.title = label || undefined
+		}
+	}
+
+	override updateTopBarButtons() {
+		for (const setting of TOP_BAR_BUTTON_SETTINGS) {
+			vscode.commands.executeCommand("setContext", `cline.${setting}`, StateManager.get().getGlobalStateKey(setting))
 		}
 	}
 

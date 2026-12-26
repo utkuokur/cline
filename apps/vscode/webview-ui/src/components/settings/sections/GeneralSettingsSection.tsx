@@ -1,3 +1,4 @@
+import type { TopBarButtonSetting } from "@shared/composer-controls"
 import { VSCodeCheckbox, VSCodeLink } from "@vscode/webview-ui-toolkit/react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useExtensionState } from "@/context/ExtensionStateContext"
@@ -9,8 +10,32 @@ interface GeneralSettingsSectionProps {
 	renderSectionHeader: (tabId: string) => JSX.Element | null
 }
 
+const TOP_BAR_BUTTONS: { setting: TopBarButtonSetting; label: string; description: string }[] = [
+	{
+		setting: "showModelButton",
+		label: "Show model",
+		description: "Display the current model in the top bar, with a button to choose another one.",
+	},
+	{
+		setting: "showAddContextButton",
+		label: "Show Add Context button",
+		description: "Insert @ from the top bar to add files, folders, problems or Git commits. Typing @ always works.",
+	},
+	{
+		setting: "showMcpServersButton",
+		label: "Show MCP servers button",
+		description: "Turn MCP servers on and off from the top bar.",
+	},
+	{
+		setting: "showRulesButton",
+		label: "Show rules and skills button",
+		description: "Manage rules, workflows, hooks and skills from the top bar.",
+	},
+]
+
 const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionProps) => {
-	const { telemetrySetting, remoteConfigSettings, showCost } = useExtensionState()
+	const extensionState = useExtensionState()
+	const { telemetrySetting, remoteConfigSettings, showCost } = extensionState
 
 	const handleShowCostChange = (event: Event) => {
 		const target = event.target as HTMLInputElement
@@ -33,6 +58,19 @@ const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionP
 						Display estimated API usage costs in the active task header and task history.
 					</p>
 				</div>
+
+				{TOP_BAR_BUTTONS.map(({ setting, label, description }) => (
+					<div className="mb-[5px]" key={setting}>
+						<div className="flex items-center gap-2 mb-[5px]">
+							<VSCodeCheckbox
+								checked={!!extensionState[setting]}
+								onChange={(event) => updateSetting(setting, (event.target as HTMLInputElement).checked)}>
+								{label}
+							</VSCodeCheckbox>
+						</div>
+						<p className="text-sm mt-[5px] text-description">{description}</p>
+					</div>
+				))}
 
 				<div className="mb-[5px]">
 					<Tooltip>

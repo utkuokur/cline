@@ -95,6 +95,10 @@ export interface ExtensionState {
 	shellIntegrationTimeout: number
 	terminalReuseEnabled?: boolean
 	showCost?: boolean
+	showModelButton?: boolean
+	showAddContextButton?: boolean
+	showMcpServersButton?: boolean
+	showRulesButton?: boolean
 	defaultTerminalProfile?: string
 	vscodeTerminalExecutionMode: string
 	backgroundCommandRunning?: boolean

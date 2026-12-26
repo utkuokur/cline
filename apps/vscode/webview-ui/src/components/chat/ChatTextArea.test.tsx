@@ -1,5 +1,5 @@
 import { PlanActMode } from "@shared/proto/cline/state"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { StateServiceClient, UiServiceClient } from "@/services/grpc-client"
 import ChatTextArea, { getShortModelName } from "./ChatTextArea"
@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	navigateToSettingsModelPicker: vi.fn(),
 	cloudState: {} as Record<string, unknown>,
 	showNavbar: true,
+	buttons: {} as Record<string, boolean>,
 	clickTitleBarControl: (_control: string) => {},
 }))
 
@@ -27,6 +28,11 @@ vi.mock("@/context/ExtensionStateContext", () => ({
 		navigateToChat: mocks.navigateToChat,
 		navigateToSettingsModelPicker: mocks.navigateToSettingsModelPicker,
 		mcpServers: [],
+		showModelButton: true,
+		showAddContextButton: true,
+		showMcpServersButton: true,
+		showRulesButton: true,
+		...mocks.buttons,
 		...mocks.cloudState,
 	}),
 }))
@@ -77,6 +83,7 @@ const PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
 function renderTextArea(selectedImages: string[] = [], shouldDisableFilesAndImages = false) {
 	const setSelectedImages = vi.fn()
 	const onSelectFilesAndImages = vi.fn()
+	const setInputValue = vi.fn()
 	render(
 		<>
 			{mocks.showNavbar && <div id="cline-top-controls" />}
@@ -89,14 +96,14 @@ function renderTextArea(selectedImages: string[] = [], shouldDisableFilesAndImag
 				selectedFiles={[]}
 				selectedImages={selectedImages}
 				sendingDisabled={false}
-				setInputValue={vi.fn()}
+				setInputValue={setInputValue}
 				setSelectedFiles={vi.fn()}
 				setSelectedImages={setSelectedImages}
 				shouldDisableFilesAndImages={shouldDisableFilesAndImages}
 			/>
 		</>,
 	)
-	return { textarea: screen.getByPlaceholderText("Type a message"), setSelectedImages, onSelectFilesAndImages }
+	return { textarea: screen.getByPlaceholderText("Type a message"), setSelectedImages, onSelectFilesAndImages, setInputValue }
 }
 
 function pasteImage(target: HTMLElement) {
@@ -128,7 +135,7 @@ describe("ChatTextArea model label", () => {
 	it("shows the local provider, model, and local-only controls for a local task", () => {
 		const { textarea } = renderTextArea()
 		expect(screen.getByTitle("Open API Settings")).toHaveTextContent("anthropic:text-only-model")
-		expect(screen.queryByRole("button", { name: "Add Context" })).not.toBeInTheDocument()
+		expect(screen.getByTestId("context-button")).toBeInTheDocument()
 		expect(screen.getByTestId("mcp-toggle")).toBeInTheDocument()
 		expect(screen.getByTestId("rules-toggle")).toBeInTheDocument()
 		expect(screen.getByText(/Type @ for context/)).toBeInTheDocument()
@@ -144,12 +151,30 @@ describe("ChatTextArea model label", () => {
 		const { textarea } = renderTextArea()
 		expect(screen.getByTitle("Open API Settings")).toHaveTextContent("cline:anthropic/claude-sonnet-4.5")
 		expect(screen.queryByTestId("mode-switch")).not.toBeInTheDocument()
+		expect(screen.queryByTestId("context-button")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("mcp-toggle")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("rules-toggle")).not.toBeInTheDocument()
 		expect(screen.getByTestId("files-button")).toBeInTheDocument()
 		expect(screen.queryByText(/Type @ for context/)).not.toBeInTheDocument()
 		fireEvent.change(textarea, { target: { value: "@", selectionStart: 1 } })
 		expect(screen.queryByText("Problems")).not.toBeInTheDocument()
+	})
+
+	it("hides the buttons that are switched off in General settings", () => {
+		mocks.buttons = {
+			showModelButton: false,
+			showAddContextButton: false,
+			showMcpServersButton: false,
+			showRulesButton: false,
+		}
+		renderTextArea()
+		mocks.buttons = {}
+
+		expect(screen.queryByTitle("Open API Settings")).not.toBeInTheDocument()
+		expect(screen.queryByTestId("context-button")).not.toBeInTheDocument()
+		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-button", "false")
+		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-button", "false")
+		expect(screen.getByTestId("files-button")).toBeInTheDocument()
 	})
 
 	it("defaults to Act when the stored mode is Plan", () => {
@@ -180,6 +205,34 @@ describe("ChatTextArea controls in the VS Code title bar", () => {
 		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-button", "false")
 		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-button", "false")
 		expect(UiServiceClient.setModelLabel).toHaveBeenCalledWith(expect.objectContaining({ value: "text-only-model" }))
+	})
+
+	it("shows the plain title when the model is switched off", () => {
+		mocks.buttons = { showModelButton: false }
+		renderTextArea()
+		mocks.buttons = {}
+
+		expect(UiServiceClient.setModelLabel).toHaveBeenCalledWith(expect.objectContaining({ value: "" }))
+	})
+
+	it("opens the model settings", () => {
+		mocks.navigateToSettingsModelPicker.mockReset()
+		renderTextArea()
+
+		act(() => mocks.clickTitleBarControl("model"))
+
+		expect(mocks.navigateToSettingsModelPicker).toHaveBeenCalledWith({ targetSection: "api-config" })
+		expect(mocks.navigateToChat).not.toHaveBeenCalled()
+	})
+
+	it("inserts @ and opens the context menu", async () => {
+		const { textarea, setInputValue } = renderTextArea()
+
+		act(() => mocks.clickTitleBarControl("context"))
+
+		await waitFor(() => expect(setInputValue).toHaveBeenCalledWith("@"))
+		expect(textarea).toHaveFocus()
+		expect(screen.getByText("Problems")).toBeInTheDocument()
 	})
 
 	it("opens one menu at a time and closes it on a second click", () => {

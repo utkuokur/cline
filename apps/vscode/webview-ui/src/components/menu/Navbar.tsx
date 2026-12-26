@@ -4,11 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useExtensionState } from "../../context/ExtensionStateContext"
 
-interface NavbarProps {
-	startNewTask?: (source: "navbar") => Promise<boolean>
-}
-
-export const Navbar = (_: NavbarProps) => {
+export const Navbar = () => {
 	const { navigateToHistory, navigateToSettings, navigateToAccount, navigateToMarketplace } = useExtensionState()
 
 	const SETTINGS_TABS = useMemo(

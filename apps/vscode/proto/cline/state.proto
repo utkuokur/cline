@@ -437,6 +437,10 @@ message UpdateSettingsRequest {
   optional bool web_search_enabled = 45;
   optional bool cloud_sessions_enabled = 46;
   optional bool show_cost = 47;
+  optional bool show_model_button = 48;
+  optional bool show_add_context_button = 49;
+  optional bool show_mcp_servers_button = 50;
+  optional bool show_rules_button = 51;
 }
 
 message UpdateTerminalConnectionTimeoutRequest {

@@ -91,6 +91,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	// 4. Register services and perform common initialization
 	// IMPORTANT: Must be done after host provider is setup and migrations are complete
 	const webview = (await initialize(storageContext)) as VscodeWebviewProvider
+	webview.updateTopBarButtons()
 
 	// 5. Register services and commands specific to VS Code
 	// Initialize hook discovery cache for performance optimization
@@ -145,6 +146,8 @@ export async function activate(context: vscode.ExtensionContext) {
 	)
 	context.subscriptions.push(vscode.commands.registerCommand(commands.McpButton, () => sendMcpButtonClickedEvent()))
 	context.subscriptions.push(
+		vscode.commands.registerCommand(commands.ModelButton, () => sendComposerControlClickedEvent("model")),
+		vscode.commands.registerCommand(commands.AddContextButton, () => sendComposerControlClickedEvent("context")),
 		vscode.commands.registerCommand(commands.AddFilesButton, () => sendComposerControlClickedEvent("files")),
 		vscode.commands.registerCommand(commands.McpServersMenuButton, () => sendComposerControlClickedEvent("servers")),
 		vscode.commands.registerCommand(commands.RulesMenuButton, () => sendComposerControlClickedEvent("rules")),

@@ -1,4 +1,6 @@
 import { setCompactionStrategyGlobally, setModelToolEnabledGlobally } from "@cline/core"
+import { WebviewProvider } from "@core/webview"
+import { TOP_BAR_BUTTON_SETTINGS } from "@shared/composer-controls"
 import { Empty } from "@shared/proto/cline/common"
 import { PlanActMode, McpDisplayMode as ProtoMcpDisplayMode, UpdateSettingsRequest } from "@shared/proto/cline/state"
 import { convertProtoToApiProvider } from "@shared/proto-conversions/models/api-configuration-conversion"
@@ -130,6 +132,14 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 
 		if (request.showCost !== undefined) {
 			controller.stateManager.setGlobalState("showCost", request.showCost)
+		}
+
+		const changedButtons = TOP_BAR_BUTTON_SETTINGS.filter((setting) => request[setting] !== undefined)
+		for (const setting of changedButtons) {
+			controller.stateManager.setGlobalState(setting, !!request[setting])
+		}
+		if (changedButtons.length > 0) {
+			WebviewProvider.getInstance().updateTopBarButtons()
 		}
 
 		if (request.vscodeTerminalExecutionMode !== undefined && request.vscodeTerminalExecutionMode !== "") {

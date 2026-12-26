@@ -138,6 +138,16 @@
 				"icon": "$(server)"
 			},
 			{
+				"command": "cline.modelButtonClicked",
+				"title": "Choose Model",
+				"icon": "$(chip)"
+			},
+			{
+				"command": "cline.addContextButtonClicked",
+				"title": "Add Context",
+				"icon": "$(mention)"
+			},
+			{
 				"command": "cline.addFilesButtonClicked",
 				"title": "Add Files & Images",
 				"icon": "$(attach)"
@@ -270,43 +280,48 @@
 		"menus": {
 			"view/title": [
 				{
-					"command": "cline.addFilesButtonClicked",
+					"command": "cline.modelButtonClicked",
 					"group": "navigation@1",
-					"when": "view == claude-dev.SidebarProvider"
+					"when": "view == claude-dev.SidebarProvider && cline.showModelButton"
 				},
 				{
-					"command": "cline.mcpServersMenuButtonClicked",
+					"command": "cline.addContextButtonClicked",
 					"group": "navigation@2",
-					"when": "view == claude-dev.SidebarProvider"
+					"when": "view == claude-dev.SidebarProvider && cline.showAddContextButton"
 				},
 				{
-					"command": "cline.rulesMenuButtonClicked",
+					"command": "cline.addFilesButtonClicked",
 					"group": "navigation@3",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.plusButtonClicked",
+					"command": "cline.mcpServersMenuButtonClicked",
 					"group": "navigation@4",
-					"when": "view == claude-dev.SidebarProvider"
+					"when": "view == claude-dev.SidebarProvider && cline.showMcpServersButton"
+				},
+				{
+					"command": "cline.rulesMenuButtonClicked",
+					"group": "navigation@5",
+					"when": "view == claude-dev.SidebarProvider && cline.showRulesButton"
 				},
 				{
 					"command": "cline.marketplaceButtonClicked",
-					"group": "navigation@5",
-					"when": "view == claude-dev.SidebarProvider"
-				},
-				{
-					"command": "cline.historyButtonClicked",
 					"group": "navigation@6",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.accountButtonClicked",
+					"command": "cline.historyButtonClicked",
 					"group": "navigation@7",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.settingsButtonClicked",
+					"command": "cline.accountButtonClicked",
 					"group": "navigation@8",
+					"when": "view == claude-dev.SidebarProvider"
+				},
+				{
+					"command": "cline.settingsButtonClicked",
+					"group": "navigation@9",
 					"when": "view == claude-dev.SidebarProvider"
 				}
 			],

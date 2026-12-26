@@ -75,6 +75,10 @@ const GLOBAL_STATE_FIELDS = {
 	mcpResponsesCollapsed: { default: false as boolean },
 	terminalReuseEnabled: { default: true as boolean },
 	showCost: { default: true as boolean },
+	showModelButton: { default: true as boolean },
+	showAddContextButton: { default: false as boolean },
+	showMcpServersButton: { default: true as boolean },
+	showRulesButton: { default: true as boolean },
 	vscodeTerminalExecutionMode: {
 		// Defaults only apply when no value is stored, so users who previously
 		// chose either mode keep their saved preference.
