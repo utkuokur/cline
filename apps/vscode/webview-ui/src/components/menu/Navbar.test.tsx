@@ -4,13 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Navbar } from "./Navbar"
 
 const navigateToChat = vi.fn()
+const navigateToSettings = vi.fn()
+
 vi.mock("../../context/ExtensionStateContext", () => ({
 	useExtensionState: () => ({
 		navigateToAccount: vi.fn(),
 		navigateToChat,
 		navigateToHistory: vi.fn(),
 		navigateToMarketplace: vi.fn(),
-		navigateToSettings: vi.fn(),
+		navigateToSettings,
 	}),
 }))
 
@@ -27,25 +29,25 @@ vi.mock("@/components/ui/tooltip", () => ({
 }))
 
 describe("Navbar", () => {
-	beforeEach(() => navigateToChat.mockClear())
-
-	it("starts a navbar task transition before navigating to chat", async () => {
-		const startNewTask = vi.fn().mockResolvedValue(true)
-		render(<Navbar startNewTask={startNewTask} />)
-
-		fireEvent.click(screen.getByRole("button", { name: "New Task" }))
-
-		await vi.waitFor(() => expect(startNewTask).toHaveBeenCalledWith("navbar"))
-		expect(navigateToChat).toHaveBeenCalledTimes(1)
+	beforeEach(() => {
+		navigateToChat.mockClear()
+		navigateToSettings.mockClear()
 	})
 
-	it("does not navigate when another recovery action owns the task", async () => {
-		const startNewTask = vi.fn().mockResolvedValue(false)
-		render(<Navbar startNewTask={startNewTask} />)
+	it("shows the Cline title and controls without New Task or Plan/Act buttons", () => {
+		render(<Navbar />)
 
-		fireEvent.click(screen.getByRole("button", { name: "New Task" }))
+		expect(screen.getByText("Cline")).toBeInTheDocument()
+		expect(document.getElementById("cline-top-controls")).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "New Task" })).not.toBeInTheDocument()
+		expect(screen.queryByTestId("mode-switch")).not.toBeInTheDocument()
+	})
 
-		await vi.waitFor(() => expect(startNewTask).toHaveBeenCalledWith("navbar"))
-		expect(navigateToChat).not.toHaveBeenCalled()
+	it("keeps the existing settings navigation action", () => {
+		render(<Navbar />)
+
+		fireEvent.click(screen.getByRole("button", { name: "Settings" }))
+
+		expect(navigateToSettings).toHaveBeenCalledTimes(1)
 	})
 })

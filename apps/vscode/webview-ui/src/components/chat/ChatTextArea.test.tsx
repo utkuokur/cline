@@ -1,17 +1,20 @@
+import { PlanActMode } from "@shared/proto/cline/state"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { StateServiceClient } from "@/services/grpc-client"
 import ChatTextArea from "./ChatTextArea"
 
 const mocks = vi.hoisted(() => ({
 	supportsImages: true as boolean | undefined,
 	selectedProvider: "anthropic",
+	mode: "act" as "act" | "plan",
 	navigateToSettingsModelPicker: vi.fn(),
 	cloudState: {} as Record<string, unknown>,
 }))
 
 vi.mock("@/context/ExtensionStateContext", () => ({
 	useExtensionState: () => ({
-		mode: "act",
+		mode: mocks.mode,
 		apiConfiguration: {},
 		platform: "darwin",
 		localWorkflowToggles: {},
@@ -46,6 +49,7 @@ vi.mock("@/services/grpc-client", () => ({
 	},
 	StateServiceClient: {
 		togglePlanActModeProto: vi.fn(async () => ({})),
+		updateSettings: vi.fn(async () => ({})),
 	},
 }))
 
@@ -88,8 +92,10 @@ function pasteImage(target: HTMLElement) {
 describe("ChatTextArea model label", () => {
 	beforeEach(() => {
 		mocks.cloudState = {}
+		mocks.mode = "act"
 		mocks.selectedProvider = "anthropic"
 		mocks.navigateToSettingsModelPicker.mockReset()
+		StateServiceClient.updateSettings.mockReset()
 	})
 
 	it("opens Local Models when the model runs on Ollama or LM Studio", () => {
@@ -126,11 +132,19 @@ describe("ChatTextArea model label", () => {
 		fireEvent.change(textarea, { target: { value: "@", selectionStart: 1 } })
 		expect(screen.queryByText("Problems")).not.toBeInTheDocument()
 	})
+
+	it("defaults to Act when the stored mode is Plan", () => {
+		mocks.mode = "plan"
+		renderTextArea()
+
+		expect(StateServiceClient.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ mode: PlanActMode.ACT }))
+	})
 })
 
 describe("ChatTextArea image attachments vs. model capability", () => {
 	beforeEach(() => {
 		mocks.supportsImages = true
+		mocks.mode = "act"
 		mocks.cloudState = {}
 		mocks.navigateToSettingsModelPicker.mockReset()
 	})
@@ -139,7 +153,7 @@ describe("ChatTextArea image attachments vs. model capability", () => {
 		renderTextArea()
 
 		expect(screen.getByPlaceholderText("Type a message")).toBeInTheDocument()
-		expect(screen.getByTestId("mode-switch")).toBeInTheDocument()
+		expect(screen.queryByTestId("mode-switch")).not.toBeInTheDocument()
 	})
 
 	it("still takes the image attach path on paste for a text-only model, without a refusal message", () => {
