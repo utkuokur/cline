@@ -1421,7 +1421,6 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 		)
 
 		const modelLineHeight = showModelButton ? MODEL_LINE_HEIGHT : 0
-		const showHint = !inputValue && selectedImages.length === 0 && selectedFiles.length === 0
 
 		return (
 			<div>
@@ -1571,27 +1570,18 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 						}}
 						value={inputValue}
 					/>
-					<div className="absolute bottom-4.5 left-5.5 right-12 z-10 flex h-5 items-center gap-1.5 text-xs pointer-events-none">
-						{showModelButton && (
-							<button
-								aria-label={`Choose Model (current: ${modelDisplayName})`}
-								className="pointer-events-auto flex h-5 max-w-[75%] shrink-0 cursor-pointer items-center gap-1 rounded-xs border-0 bg-transparent px-1 text-description hover:bg-(--vscode-toolbar-hoverBackground) hover:text-foreground"
-								data-testid="model-button"
-								onClick={handleModelButtonClick}
-								type="button">
-								<CpuIcon className="shrink-0" size={12} />
-								<span className="truncate">{getShortModelName(modelDisplayName)}</span>
-								<ChevronDownIcon className="shrink-0" size={12} />
-							</button>
-						)}
-						{showHint && (
-							<div className="min-w-0 flex-1 truncate pl-1 text-(--vscode-input-placeholderForeground)/50">
-								{cloudActOnly
-									? "Type / for slash commands & workflows, hold shift to drag in images"
-									: "Type @ for context, / for slash commands & workflows, hold shift to drag in files/images"}
-							</div>
-						)}
-					</div>
+					{showModelButton && (
+						<button
+							aria-label={`Choose Model (current: ${modelDisplayName})`}
+							className="absolute bottom-4.5 left-5.5 z-10 flex h-5 max-w-[75%] cursor-pointer items-center gap-1 rounded-xs border-0 bg-transparent px-1 text-xs text-description hover:bg-(--vscode-toolbar-hoverBackground) hover:text-foreground"
+							data-testid="model-button"
+							onClick={handleModelButtonClick}
+							type="button">
+							<CpuIcon className="shrink-0" size={12} />
+							<span className="truncate">{getShortModelName(modelDisplayName)}</span>
+							<ChevronDownIcon className="shrink-0" size={12} />
+						</button>
+					)}
 					{(selectedImages.length > 0 || selectedFiles.length > 0) && (
 						<Thumbnails
 							files={selectedFiles}

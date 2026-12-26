@@ -48,6 +48,7 @@ import { cn } from "@/lib/utils"
 import { FileServiceClient, UiServiceClient } from "@/services/grpc-client"
 import { findMatchingResourceOrTemplate } from "@/utils/mcp"
 import CodeAccordian, { cleanPathPrefix } from "../common/CodeAccordian"
+import { CollapsibleRowHeader } from "./CollapsibleRowHeader"
 import { CommandOutputContent, CommandOutputRow } from "./CommandOutputRow"
 import CompactionRow from "./CompactionRow"
 import { CompletionOutputRow } from "./CompletionOutputRow"
@@ -177,6 +178,9 @@ export const ChatRowContent = memo(
 		// Command output expansion state (for all messages, but only used by command messages)
 		const [isOutputFullyExpanded, setIsOutputFullyExpanded] = useState(false)
 		const prevCommandExecutingRef = useRef<boolean>(false)
+		// Contents of a created or edited file; the row itself opens and closes with isExpanded
+		const [isFileContentExpanded, setIsFileContentExpanded] = useState(false)
+		const toggleFileContent = useCallback(() => setIsFileContentExpanded((expanded) => !expanded), [])
 
 		const hasAutoExpandedRef = useRef(false)
 		const hasAutoCollapsedRef = useRef(false)
@@ -220,6 +224,12 @@ export const ChatRowContent = memo(
 			isLast && lastModifiedMessage?.ask === "api_req_failed" ? lastModifiedMessage?.text : undefined
 
 		const type = message.type === "ask" ? message.ask : message.say
+
+		// The user must see what they approve, so a waiting row is always open and says what Cline wants to do.
+		const isAwaitingApproval = turnState
+			? turnState.phase === "awaiting_approval" && turnState.anchorTs === message.ts
+			: isLast && message.type === "ask"
+		const areDetailsShown = isExpanded || isAwaitingApproval
 
 		const isCommandMessage = type === "command"
 		// Check if command has output to determine if it's actually executing
@@ -322,7 +332,9 @@ export const ChatRowContent = memo(
 				case "command":
 					return [
 						<TerminalIcon className="text-foreground size-2" />,
-						<span className="font-bold text-foreground">Cline wants to execute this command:</span>,
+						<span className="font-bold text-foreground">
+							{isAwaitingApproval ? "Cline wants to execute this command:" : "Executing a command ..."}
+						</span>,
 					]
 				case "use_mcp_server":
 					const mcpServerUse = JSON.parse(message.text || "{}") as ClineAskUseMcpServer
@@ -349,7 +361,7 @@ export const ChatRowContent = memo(
 				default:
 					return [null, null]
 			}
-		}, [type, isMcpServerResponding, message.text])
+		}, [type, isMcpServerResponding, message.text, isAwaitingApproval])
 
 		const tool = useMemo(() => {
 			if (message.ask === "tool" || message.say === "tool") {
@@ -412,13 +424,24 @@ export const ChatRowContent = memo(
 				case "editedExistingFile":
 					return (
 						<div>
-							<div className={HEADER_CLASSNAMES}>
-								<PencilIcon className="size-2" />
-								{tool.operationIsLocatedInWorkspace === false &&
-									toolIcon("sign-out", "yellow", -90, "This file is outside of your workspace")}
-								<span style={{ fontWeight: "bold" }}>Editing a file ...</span>
-							</div>
-							{backgroundEditEnabled && tool.path && (tool.diff || tool.content) ? (
+							<CollapsibleRowHeader
+								detailsName="edited file"
+								icon={
+									<>
+										<PencilIcon className="size-2" />
+										{tool.operationIsLocatedInWorkspace === false &&
+											toolIcon("sign-out", "yellow", -90, "This file is outside of your workspace")}
+									</>
+								}
+								isExpanded={areDetailsShown}
+								onToggleExpand={handleToggle}
+								title={
+									<span className="font-bold">
+										{isAwaitingApproval ? "Cline wants to edit this file:" : "Editing a file ..."}
+									</span>
+								}
+							/>
+							{!areDetailsShown ? null : backgroundEditEnabled && tool.path && (tool.diff || tool.content) ? (
 								<DiffEditRow
 									canOpenFile={!currentCloudTask}
 									isLoading={message.partial}
@@ -430,8 +453,8 @@ export const ChatRowContent = memo(
 								<CodeAccordian
 									// isLoading={message.partial}
 									code={tool.content}
-									isExpanded={isExpanded}
-									onToggleExpand={handleToggle}
+									isExpanded={isFileContentExpanded}
+									onToggleExpand={toggleFileContent}
 									path={tool.path!}
 								/>
 							)}
@@ -458,13 +481,24 @@ export const ChatRowContent = memo(
 				case "newFileCreated":
 					return (
 						<div>
-							<div className={HEADER_CLASSNAMES}>
-								<FilePlus2Icon className="size-2" />
-								{tool.operationIsLocatedInWorkspace === false &&
-									toolIcon("sign-out", "yellow", -90, "This file is outside of your workspace")}
-								<span className="font-bold">Cline wants to create a new file:</span>
-							</div>
-							{backgroundEditEnabled && tool.path && tool.content ? (
+							<CollapsibleRowHeader
+								detailsName="created file"
+								icon={
+									<>
+										<FilePlus2Icon className="size-2" />
+										{tool.operationIsLocatedInWorkspace === false &&
+											toolIcon("sign-out", "yellow", -90, "This file is outside of your workspace")}
+									</>
+								}
+								isExpanded={areDetailsShown}
+								onToggleExpand={handleToggle}
+								title={
+									<span className="font-bold">
+										{isAwaitingApproval ? "Cline wants to create a new file:" : "Creating a file ..."}
+									</span>
+								}
+							/>
+							{!areDetailsShown ? null : backgroundEditEnabled && tool.path && tool.content ? (
 								<DiffEditRow
 									canOpenFile={!currentCloudTask}
 									patch={tool.content}
@@ -474,9 +508,9 @@ export const ChatRowContent = memo(
 							) : (
 								<CodeAccordian
 									code={tool.content!}
-									isExpanded={isExpanded}
+									isExpanded={isFileContentExpanded}
 									isLoading={message.partial}
-									onToggleExpand={handleToggle}
+									onToggleExpand={toggleFileContent}
 									path={tool.path!}
 								/>
 							)}
@@ -732,7 +766,7 @@ export const ChatRowContent = memo(
 					isCommandCompleted={isCommandCompleted}
 					isCommandExecuting={isCommandExecuting}
 					isCommandPending={isCommandPending}
-					isExpanded={isExpanded}
+					isExpanded={areDetailsShown}
 					isOutputFullyExpanded={isOutputFullyExpanded}
 					message={message}
 					onCancelCommand={onCancelCommand}

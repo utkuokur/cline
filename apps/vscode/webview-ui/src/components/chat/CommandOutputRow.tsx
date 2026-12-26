@@ -1,12 +1,12 @@
 import { COMMAND_OUTPUT_STRING, COMMAND_REQ_APP_STRING } from "@shared/combineCommandSequences"
 import { ClineMessage } from "@shared/ExtensionMessage"
 import { StringRequest } from "@shared/proto/cline/common"
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react"
 import { memo, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { FileServiceClient } from "@/services/grpc-client"
 import CodeBlock from "../common/CodeBlock"
+import { CollapsibleRowHeader } from "./CollapsibleRowHeader"
 import ExpandHandle from "./ExpandHandle"
 
 export const CommandOutputContent = memo(
@@ -181,25 +181,15 @@ export const CommandOutputRow = memo(
 		const showCancelButton =
 			(isCommandExecuting || isCommandPending) && typeof onCancelCommand === "function" && isBackgroundExec
 
-		const commandHeader = (
-			<div className="flex items-center gap-2.5 mb-3">
-				<Button
-					aria-expanded={isExpanded}
-					aria-label={isExpanded ? "Hide command details" : "Show command details"}
-					className="flex items-center gap-2.5 text-left"
-					onClick={onToggleExpand}
-					size="icon"
-					variant="icon">
-					{isExpanded ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
-					{icon}
-					{title}
-				</Button>
-			</div>
-		)
-
 		return (
 			<>
-				{commandHeader}
+				<CollapsibleRowHeader
+					detailsName="command details"
+					icon={icon}
+					isExpanded={isExpanded}
+					onToggleExpand={onToggleExpand}
+					title={title}
+				/>
 				{isExpanded && (
 					<div
 						className="bg-code rounded-sm border border-editor-group-border"

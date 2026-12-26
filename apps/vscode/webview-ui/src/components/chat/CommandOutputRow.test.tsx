@@ -84,14 +84,14 @@ describe("CommandOutputContent", () => {
 			isOutputFullyExpanded: false,
 			message,
 			setIsOutputFullyExpanded: vi.fn(),
-			title: <span>Cline wants to execute this command:</span>,
+			title: <span>Executing a command ...</span>,
 		}
 
 		it("hides command text and output until the header is expanded", () => {
 			const onToggleExpand = vi.fn()
 			render(<CommandOutputRow {...baseProps} isExpanded={false} onToggleExpand={onToggleExpand} />)
 
-			expect(screen.getByText("Cline wants to execute this command:")).toBeInTheDocument()
+			expect(screen.getByText("Executing a command ...")).toBeInTheDocument()
 			expect(screen.queryByText(/echo secret/)).not.toBeInTheDocument()
 
 			fireEvent.click(screen.getByRole("button", { name: "Show command details" }))
