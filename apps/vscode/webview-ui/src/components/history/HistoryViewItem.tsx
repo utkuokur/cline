@@ -10,43 +10,30 @@ import {
 	ChevronsDownUpIcon,
 	ChevronsUpDownIcon,
 	DownloadIcon,
-	StarIcon,
+	PencilIcon,
 	TrashIcon,
 } from "lucide-react"
-import { memo, useCallback, useMemo, useState } from "react"
+import { memo, useCallback, useState } from "react"
 import { CloudStatusPill } from "@/components/cloud/CloudStatusPill"
 import { EditableTaskTitle } from "@/components/common/EditableTaskTitle"
 import { Button } from "@/components/ui/button"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { useUsageCostVisibility } from "@/hooks/useUsageCostVisibility"
-import { cn } from "@/lib/utils"
 import { TaskServiceClient } from "@/services/grpc-client"
 import { formatLargeNumber, formatSize } from "@/utils/format"
 
 type HistoryViewItemProps = {
 	item: HistoryItem | TaskItem
-	pendingFavoriteToggles: Record<string, boolean>
 	handleDeleteHistoryItem: (id: string) => void
 	handleTaskTitleUpdate: (taskId: string, title: string) => void
-	toggleFavorite: (id: string, isCurrentlyFavorited: boolean) => void
 }
 
-const HistoryViewItem = ({
-	item,
-	pendingFavoriteToggles,
-	handleDeleteHistoryItem,
-	handleTaskTitleUpdate,
-	toggleFavorite,
-}: HistoryViewItemProps) => {
+const HistoryViewItem = ({ item, handleDeleteHistoryItem, handleTaskTitleUpdate }: HistoryViewItemProps) => {
 	const [expanded, setExpanded] = useState(false)
+	const [isEditingTitle, setIsEditingTitle] = useState(false)
 	const { showCost } = useExtensionState()
 	const isCostVisible = useUsageCostVisibility()
 
-	const isFavoritedItem = useMemo(
-		() => pendingFavoriteToggles[item.id] ?? item.isFavorited,
-		[item.id, item.isFavorited, pendingFavoriteToggles],
-	)
-	// Cloud sessions are owned by Cline Cloud; favorites are a local-history concept.
 	const isCloud = item.executionTarget === "cloud"
 
 	const handleShowTaskWithId = useCallback((id: string) => {
@@ -91,11 +78,12 @@ const HistoryViewItem = ({
 				}}>
 				<div className="flex items-center gap-2">
 					<EditableTaskTitle
-						buttonClassName="group-hover:opacity-100"
-						canRename={!isCloud}
 						className="flex-1 min-w-0"
 						customTitle={item.customTitle}
+						isEditing={isEditingTitle}
+						onEditingChange={setIsEditingTitle}
 						onSaved={(title) => handleTaskTitleUpdate(item.id, title)}
+						showRenameButton={false}
 						task={item.task}
 						taskId={item.id}
 						textClassName="ph-no-capture line-clamp-1 break-words whitespace-pre-wrap"
@@ -110,7 +98,6 @@ const HistoryViewItem = ({
 						<Button
 							aria-label="Delete"
 							className="p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-							disabled={isFavoritedItem}
 							onClick={(e) => {
 								e.stopPropagation()
 								handleDeleteHistoryItem(item.id)
@@ -120,21 +107,20 @@ const HistoryViewItem = ({
 								<TrashIcon className="stroke-1" />
 							</span>
 						</Button>
-						<Button
-							aria-label={isFavoritedItem ? "Remove from favorites" : "Add to favorites"}
-							className={cn("p-0", { invisible: isCloud })}
-							disabled={isCloud || pendingFavoriteToggles[item.id] !== undefined}
-							onClick={(e) => {
-								e.stopPropagation()
-								toggleFavorite(item.id, isFavoritedItem)
-							}}
-							variant="icon">
-							<StarIcon
-								className={cn("opacity-70", {
-									"text-button-background  fill-button-background opacity-100": isFavoritedItem,
-								})}
-							/>
-						</Button>
+						{!isCloud && (
+							<Button
+								aria-label="Rename"
+								className="p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+								onClick={(e) => {
+									e.stopPropagation()
+									setIsEditingTitle(true)
+								}}
+								variant="ghost">
+								<span className="flex items-center gap-1 text-xs">
+									<PencilIcon className="stroke-1" />
+								</span>
+							</Button>
+						)}
 					</div>
 				</div>
 

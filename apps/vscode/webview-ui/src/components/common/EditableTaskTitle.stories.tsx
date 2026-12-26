@@ -58,14 +58,7 @@ export const InHistory: Story = {
 	render: () => (
 		<div>
 			{[historyItem("task-2", "Navigation component"), historyItem("task-3")].map((item) => (
-				<HistoryViewItem
-					handleDeleteHistoryItem={() => {}}
-					handleTaskTitleUpdate={() => {}}
-					item={item}
-					key={item.id}
-					pendingFavoriteToggles={{}}
-					toggleFavorite={() => {}}
-				/>
+				<HistoryViewItem handleDeleteHistoryItem={() => {}} handleTaskTitleUpdate={() => {}} item={item} key={item.id} />
 			))}
 		</div>
 	),

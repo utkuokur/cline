@@ -1,5 +1,5 @@
 import { StringArrayRequest } from "@shared/proto/cline/common"
-import { GetTaskHistoryRequest, TaskFavoriteRequest, TaskItem } from "@shared/proto/cline/task"
+import { GetTaskHistoryRequest, TaskItem } from "@shared/proto/cline/task"
 import { VSCodeTextField } from "@vscode/webview-ui-toolkit/react"
 import Fuse, { FuseResult } from "fuse.js"
 import { FunnelIcon } from "lucide-react"
@@ -25,7 +25,6 @@ const HISTORY_FILTERS = {
 	mostTokens: "Most Tokens",
 	mostRelevant: "Most Relevant",
 	workspaceOnly: "Workspace Only",
-	favoritesOnly: "Favorites Only",
 	cloudOnly: "Cloud Only",
 }
 
@@ -36,12 +35,8 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 	const [searchQuery, setSearchQuery] = useState("")
 	const [sortOption, setSortOption] = useState<SortOption>("newest")
 	const [lastNonRelevantSort, setLastNonRelevantSort] = useState<SortOption | null>("newest")
-	const [showFavoritesOnly, setShowFavoritesOnly] = useState(false)
 	const [showCurrentWorkspaceOnly, setShowCurrentWorkspaceOnly] = useState(false)
 	const [showCloudOnly, setShowCloudOnly] = useState(false)
-
-	// Keep track of pending favorite toggle operations
-	const [pendingFavoriteToggles, setPendingFavoriteToggles] = useState<Record<string, boolean>>({})
 
 	// Load filtered task history with gRPC. The extension state already holds the newest chats: show them until then.
 	const [tasks, setTasks] = useState<TaskItem[]>(() =>
@@ -76,7 +71,6 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 				const startedAt = performance.now()
 				const response = await TaskServiceClient.getTaskHistory(
 					GetTaskHistoryRequest.create({
-						favoritesOnly: showFavoritesOnly,
 						searchQuery: searchQuery || undefined,
 						sortBy: sortOption,
 						currentWorkspaceOnly: showCurrentWorkspaceOnly,
@@ -114,7 +108,7 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 				}
 			}
 		},
-		[showFavoritesOnly, showCurrentWorkspaceOnly, showCloudOnly, searchQuery, sortOption],
+		[showCurrentWorkspaceOnly, showCloudOnly, searchQuery, sortOption],
 	)
 
 	const loadMoreTaskHistory = useCallback(() => {
@@ -124,14 +118,14 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 		loadTaskHistory(nextHistoryOffset)
 	}, [hasMoreTasks, isLoadingHistory, loadTaskHistory, nextHistoryOffset])
 
-	// Load when filters change, and again when a chat was added, renamed, starred or deleted elsewhere
-	const historyVersion = taskHistory.map((item) => [item.id, item.ts, item.customTitle, item.isFavorited].join()).join("\n")
+	// Load when filters change, and again when a chat was added, renamed or deleted elsewhere
+	const historyVersion = taskHistory.map((item) => [item.id, item.ts, item.customTitle].join()).join("\n")
 	useEffect(() => {
 		loadTaskHistory(0)
 	}, [loadTaskHistory, historyVersion])
 
 	// Searches and filters are applied to one page at a time, so go through all pages: the first may have no match.
-	const isFiltering = !!searchQuery || showFavoritesOnly || showCurrentWorkspaceOnly
+	const isFiltering = !!searchQuery || showCurrentWorkspaceOnly
 	useEffect(() => {
 		if (isFiltering) {
 			loadMoreTaskHistory()
@@ -141,51 +135,6 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 	const handleTaskTitleUpdate = useCallback((taskId: string, title: string) => {
 		setTasks((currentTasks) => currentTasks.map((task) => (task.id === taskId ? { ...task, customTitle: title } : task)))
 	}, [])
-
-	const toggleFavorite = useCallback(
-		async (taskId: string, currentValue: boolean) => {
-			const nextValue = !currentValue
-
-			// Optimistic UI update
-			setPendingFavoriteToggles((prev) => ({ ...prev, [taskId]: nextValue }))
-
-			try {
-				await TaskServiceClient.toggleTaskFavorite(
-					TaskFavoriteRequest.create({
-						taskId,
-						isFavorited: nextValue,
-					}),
-				)
-
-				setTasks((currentTasks) =>
-					currentTasks.map((task) => (task.id === taskId ? { ...task, isFavorited: nextValue } : task)),
-				)
-
-				// Refresh if either filter is active to ensure proper combined filtering
-				if (showFavoritesOnly || showCurrentWorkspaceOnly) {
-					await loadTaskHistory(0)
-				}
-			} catch (err) {
-				console.error(`[FAVORITE_TOGGLE_UI] Error for task ${taskId}:`, err)
-				// Revert optimistic update
-				setPendingFavoriteToggles((prev) => {
-					const updated = { ...prev }
-					delete updated[taskId]
-					return updated
-				})
-			} finally {
-				// Clean up pending state after 1 second
-				setTimeout(() => {
-					setPendingFavoriteToggles((prev) => {
-						const updated = { ...prev }
-						delete updated[taskId]
-						return updated
-					})
-				}, 1000)
-			}
-		},
-		[showFavoritesOnly, showCurrentWorkspaceOnly, loadTaskHistory],
-	)
 
 	useEffect(() => {
 		if (searchQuery && sortOption !== "mostRelevant" && !lastNonRelevantSort) {
@@ -308,8 +257,6 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 							// Handle filter toggles
 							else if (value === "workspaceOnly") {
 								setShowCurrentWorkspaceOnly(!showCurrentWorkspaceOnly)
-							} else if (value === "favoritesOnly") {
-								setShowFavoritesOnly(!showFavoritesOnly)
 							} else if (value === "cloudOnly") {
 								setShowCloudOnly(!showCloudOnly)
 							}
@@ -323,7 +270,7 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 								const isSortOption = ["newest", "oldest", "mostExpensive", "mostTokens", "mostRelevant"].includes(
 									key,
 								)
-								const isFilterOption = ["workspaceOnly", "favoritesOnly", "cloudOnly"].includes(key)
+								const isFilterOption = ["workspaceOnly", "cloudOnly"].includes(key)
 								if (key === "cloudOnly" && !cloudSessionsEnabled) {
 									return null
 								}
@@ -331,11 +278,9 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 									? sortOption === key
 									: key === "workspaceOnly"
 										? showCurrentWorkspaceOnly
-										: key === "favoritesOnly"
-											? showFavoritesOnly
-											: key === "cloudOnly"
-												? showCloudOnly
-												: false
+										: key === "cloudOnly"
+											? showCloudOnly
+											: false
 								const isDisabled = key === "mostRelevant" && !searchQuery
 
 								return (
@@ -348,11 +293,7 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 											{isFilterOption && (
 												<span
 													className={`codicon ${
-														key === "workspaceOnly"
-															? "codicon-folder"
-															: key === "cloudOnly"
-																? "codicon-cloud"
-																: "codicon-star-full"
+														key === "workspaceOnly" ? "codicon-folder" : "codicon-cloud"
 													} ${isSelected ? "text-button-background" : ""}`}
 												/>
 											)}
@@ -387,8 +328,6 @@ const HistoryView = ({ scrollParent }: HistoryViewProps) => {
 							handleDeleteHistoryItem={handleDeleteHistoryItem}
 							handleTaskTitleUpdate={handleTaskTitleUpdate}
 							item={item}
-							pendingFavoriteToggles={pendingFavoriteToggles}
-							toggleFavorite={toggleFavorite}
 						/>
 					</div>
 				)}

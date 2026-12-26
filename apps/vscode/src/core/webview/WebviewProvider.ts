@@ -63,13 +63,6 @@ export abstract class WebviewProvider {
 	 */
 	abstract isVisible(): boolean
 
-	/**
-	 * Shows the selected model next to the view title. Hosts without a view title ignore it.
-	 *
-	 * @param _label - The model name, or an empty string to show the plain title
-	 */
-	setModelLabel(_label: string): void {}
-
 	/** Applies the settings in TOP_BAR_BUTTON_SETTINGS on hosts that draw the buttons outside the webview. */
 	updateTopBarButtons(): void {}
 

@@ -1,6 +1,6 @@
 import { UpdateTaskTitleRequest } from "@shared/proto/cline/task"
 import { PencilIcon } from "lucide-react"
-import { type ReactNode, type SyntheticEvent, useEffect, useRef, useState } from "react"
+import { type ReactNode, type SyntheticEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -64,6 +64,24 @@ export const EditableTaskTitle = ({
 	const refocusRef = useRef(false)
 	const renameButtonRef = useRef<HTMLButtonElement>(null)
 	const custom = customTitle?.trim() || undefined
+	// The input holds one line, so start from the title as one line.
+	const initialDraft = (custom ?? task).replace(/\s+/g, " ").trim().slice(0, MAX_TITLE_LENGTH)
+
+	// Editing can also start from outside (isEditing), so fill the field here and not in the pencil's click handler.
+	const [wasEditing, setWasEditing] = useState(false)
+	if (isEditing !== wasEditing) {
+		setWasEditing(isEditing)
+		if (isEditing) {
+			setDraft(initialDraft)
+			setError(undefined)
+		}
+	}
+	useLayoutEffect(() => {
+		editingRef.current = isEditing
+		if (isEditing) {
+			initialDraftRef.current = initialDraft
+		}
+	}, [isEditing])
 
 	useEffect(() => {
 		if (!isEditing && refocusRef.current) {
@@ -75,12 +93,6 @@ export const EditableTaskTitle = ({
 	const startEditing = (event: SyntheticEvent) => {
 		event.preventDefault()
 		event.stopPropagation()
-		// The input holds one line, so start from the title as one line.
-		const initialDraft = (custom ?? task).replace(/\s+/g, " ").trim().slice(0, MAX_TITLE_LENGTH)
-		initialDraftRef.current = initialDraft
-		editingRef.current = true
-		setDraft(initialDraft)
-		setError(undefined)
 		setIsEditing(true)
 	}
 

@@ -138,11 +138,6 @@
 				"icon": "$(server)"
 			},
 			{
-				"command": "cline.modelButtonClicked",
-				"title": "Choose Model",
-				"icon": "$(chip)"
-			},
-			{
 				"command": "cline.addContextButtonClicked",
 				"title": "Add Context",
 				"icon": "$(mention)"
@@ -275,43 +270,38 @@
 		"menus": {
 			"view/title": [
 				{
-					"command": "cline.modelButtonClicked",
-					"group": "navigation@1",
-					"when": "view == claude-dev.SidebarProvider && cline.showModelButton"
-				},
-				{
 					"command": "cline.addContextButtonClicked",
-					"group": "navigation@2",
+					"group": "navigation@1",
 					"when": "view == claude-dev.SidebarProvider && cline.showAddContextButton"
 				},
 				{
 					"command": "cline.addFilesButtonClicked",
-					"group": "navigation@3",
+					"group": "navigation@2",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
 					"command": "cline.mcpServersMenuButtonClicked",
-					"group": "navigation@4",
+					"group": "navigation@3",
 					"when": "view == claude-dev.SidebarProvider && cline.showMcpServersButton"
 				},
 				{
 					"command": "cline.rulesMenuButtonClicked",
-					"group": "navigation@5",
+					"group": "navigation@4",
 					"when": "view == claude-dev.SidebarProvider && cline.showRulesButton"
 				},
 				{
 					"command": "cline.marketplaceButtonClicked",
-					"group": "navigation@6",
+					"group": "navigation@5",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
 					"command": "cline.accountButtonClicked",
-					"group": "navigation@7",
+					"group": "navigation@6",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
 					"command": "cline.settingsButtonClicked",
-					"group": "navigation@8",
+					"group": "navigation@7",
 					"when": "view == claude-dev.SidebarProvider"
 				}
 			],

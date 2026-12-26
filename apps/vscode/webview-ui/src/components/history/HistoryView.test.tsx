@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 	getTaskHistory: vi.fn(),
 	deleteTasksWithIds: vi.fn(async () => ({})),
 	showTaskWithId: vi.fn(async () => ({})),
+	updateTaskTitle: vi.fn(async () => ({})),
 }))
 
 vi.mock("@/context/ExtensionStateContext", () => ({
@@ -23,6 +24,7 @@ vi.mock("@/services/grpc-client", () => ({
 		getTaskHistory: mocks.getTaskHistory,
 		deleteTasksWithIds: mocks.deleteTasksWithIds,
 		showTaskWithId: mocks.showTaskWithId,
+		updateTaskTitle: mocks.updateTaskTitle,
 	},
 }))
 vi.mock("@vscode/webview-ui-toolkit/react", () => ({
@@ -92,6 +94,25 @@ describe("HistoryView", () => {
 		expect(mocks.deleteTasksWithIds).toHaveBeenCalledWith(expect.objectContaining({ value: ["chat-older"] }))
 		await waitFor(() => expect(titles()).toEqual(["chat-new prompt", "chat-old prompt"]))
 		expect(mocks.showTaskWithId).toHaveBeenCalledTimes(1)
+	})
+
+	it("renames with the pencil next to the trash and has no star", async () => {
+		await renderList()
+		const row = screen.getAllByRole("listitem")[1]
+		const trash = within(row).getByRole("button", { name: "Delete" })
+		const pencil = within(row).getByRole("button", { name: "Rename" })
+		expect(trash.nextElementSibling).toBe(pencil)
+		expect(screen.queryByRole("button", { name: /favorite/i })).not.toBeInTheDocument()
+
+		fireEvent.click(pencil)
+		const input = within(row).getByRole("textbox", { name: "Task title" })
+		expect(input).toHaveValue("chat-old prompt")
+		fireEvent.change(input, { target: { value: "chat-renamed" } })
+		fireEvent.submit(input.closest("form") as HTMLFormElement)
+
+		await waitFor(() => expect(titles()[1]).toBe("chat-renamed"))
+		expect(mocks.updateTaskTitle).toHaveBeenCalledWith(expect.objectContaining({ taskId: "chat-old", title: "chat-renamed" }))
+		expect(mocks.showTaskWithId).not.toHaveBeenCalled()
 	})
 
 	it("searches all pages, also when the first ones have no match", async () => {

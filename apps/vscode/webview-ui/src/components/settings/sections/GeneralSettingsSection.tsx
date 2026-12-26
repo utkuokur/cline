@@ -10,11 +10,11 @@ interface GeneralSettingsSectionProps {
 	renderSectionHeader: (tabId: string) => JSX.Element | null
 }
 
-const TOP_BAR_BUTTONS: { setting: TopBarButtonSetting; label: string; description: string }[] = [
+const BUTTON_OPTIONS: { setting: TopBarButtonSetting | "showModelButton"; label: string; description: string }[] = [
 	{
 		setting: "showModelButton",
-		label: "Show model",
-		description: "Display the current model in the top bar, with a button to choose another one.",
+		label: "Show model button",
+		description: "Show the current model in the message box. Click it to choose another one.",
 	},
 	{
 		setting: "showAddContextButton",
@@ -59,7 +59,7 @@ const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionP
 					</p>
 				</div>
 
-				{TOP_BAR_BUTTONS.map(({ setting, label, description }) => (
+				{BUTTON_OPTIONS.map(({ setting, label, description }) => (
 					<div className="mb-[5px]" key={setting}>
 						<div className="flex items-center gap-2 mb-[5px]">
 							<VSCodeCheckbox

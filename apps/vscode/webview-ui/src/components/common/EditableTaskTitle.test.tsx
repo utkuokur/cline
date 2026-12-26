@@ -140,7 +140,32 @@ describe("EditableTaskTitle", () => {
 			/>,
 		)
 		const input = screen.getByRole("textbox", { name: "Task title" })
+		expect(input).toHaveValue("Original prompt")
 		fireEvent.keyDown(input, { key: "Escape" })
 		expect(onEditingChange).toHaveBeenCalledWith(false)
+	})
+
+	it("saves when editing was started from outside", async () => {
+		const onEditingChange = vi.fn()
+		const title = (isEditing: boolean) => (
+			<EditableTaskTitle
+				isEditing={isEditing}
+				onEditingChange={onEditingChange}
+				showRenameButton={false}
+				task="Original prompt"
+				taskId="task-1"
+			/>
+		)
+		const { rerender } = render(title(false))
+		rerender(title(true))
+
+		const input = screen.getByRole("textbox", { name: "Task title" })
+		fireEvent.change(input, { target: { value: "New name" } })
+		fireEvent.submit(input.closest("form") as HTMLFormElement)
+
+		await waitFor(() =>
+			expect(mocks.updateTaskTitle).toHaveBeenCalledWith(expect.objectContaining({ taskId: "task-1", title: "New name" })),
+		)
+		await waitFor(() => expect(onEditingChange).toHaveBeenCalledWith(false))
 	})
 })

@@ -7,7 +7,7 @@ import { PlanActMode, UpdateSettingsRequest } from "@shared/proto/cline/state"
 import { type SlashCommand } from "@shared/slashCommands"
 
 import { VSCodeButton } from "@vscode/webview-ui-toolkit/react"
-import { AtSignIcon, PaperclipIcon, TriangleAlertIcon } from "lucide-react"
+import { AtSignIcon, ChevronDownIcon, CpuIcon, PaperclipIcon, TriangleAlertIcon } from "lucide-react"
 import type React from "react"
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -95,7 +95,7 @@ interface GitCommit {
 	description: string
 }
 
-/** "openai-compat:moonshotai/kimi-k3" -> "kimi-k3": the title bar has no room for provider and vendor. */
+/** "openai-compat:moonshotai/kimi-k3" -> "kimi-k3": the message box has no room for provider and vendor. */
 export function getShortModelName(modelDisplayName: string): string {
 	return (
 		modelDisplayName
@@ -104,6 +104,9 @@ export function getShortModelName(modelDisplayName: string): string {
 			.at(-1) || modelDisplayName
 	)
 }
+
+/** Room for the model button, which is the last line of the message box. */
+const MODEL_LINE_HEIGHT = 20
 
 const PLAN_MODE_COLOR = "var(--vscode-activityWarningBadge-background)"
 
@@ -123,61 +126,6 @@ const ButtonContainer = styled.div`
 	white-space: nowrap;
 	min-width: 0;
 	width: 100%;
-`
-
-const ModelContainer = styled.div`
-	position: relative;
-	display: flex;
-	flex: 1;
-	min-width: 0;
-`
-
-const ModelButtonWrapper = styled.div`
-	display: inline-flex; // Make it shrink to content
-	min-width: 0; // Allow shrinking
-	max-width: 100%; // Don't overflow parent
-`
-
-const ModelDisplayButton = styled.a<{ isActive?: boolean; disabled?: boolean }>`
-	padding: 0px 0px;
-	height: 20px;
-	width: 100%;
-	min-width: 0;
-	cursor: ${(props) => (props.disabled ? "not-allowed" : "pointer")};
-	text-decoration: ${(props) => (props.isActive ? "underline" : "none")};
-	color: ${(props) => (props.isActive ? "var(--vscode-foreground)" : "var(--vscode-descriptionForeground)")};
-	display: flex;
-	align-items: center;
-	font-size: 10px;
-	outline: none;
-	user-select: none;
-	opacity: ${(props) => (props.disabled ? 0.5 : 1)};
-	pointer-events: ${(props) => (props.disabled ? "none" : "auto")};
-
-	&:hover,
-	&:focus {
-		color: ${(props) => (props.disabled ? "var(--vscode-descriptionForeground)" : "var(--vscode-foreground)")};
-		text-decoration: ${(props) => (props.disabled ? "none" : "underline")};
-		outline: none;
-	}
-
-	&:active {
-		color: ${(props) => (props.disabled ? "var(--vscode-descriptionForeground)" : "var(--vscode-foreground)")};
-		text-decoration: ${(props) => (props.disabled ? "none" : "underline")};
-		outline: none;
-	}
-
-	&:focus-visible {
-		outline: none;
-	}
-`
-
-const ModelButtonContent = styled.div`
-	width: 100%;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 `
 
 const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
@@ -1137,8 +1085,9 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			}
 		}, [apiConfiguration, mode, selectedProvider, selectedModelId, cloudActOnly, cloudModelId])
 
-		// VS Code draws its own title bar above the webview, so there the composer controls are title bar buttons and
-		// the model is part of the title. The other hosts show them in our Navbar.
+		// VS Code draws its own title bar above the webview, so there the composer controls are title bar buttons. The
+		// other hosts show them in our Navbar. The model button needs a changing text, which title bar buttons cannot
+		// have, so it is in the message box.
 		const showNavbar = useShowNavbar()
 		const [openMenu, setOpenMenu] = useState<"servers" | "rules" | null>(null)
 		const handleMenuVisibleChange = (menu: "servers" | "rules") => (isVisible: boolean) =>
@@ -1146,10 +1095,6 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 
 		const handleTitleBarControlRef = useRef<(control: ComposerControl) => void>(() => {})
 		handleTitleBarControlRef.current = (control) => {
-			if (control === "model") {
-				handleModelButtonClick()
-				return
-			}
 			navigateToChat()
 			switch (control) {
 				case "context":
@@ -1177,15 +1122,6 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 				onComplete: () => {},
 			})
 		}, [showNavbar])
-
-		const titleBarModelName = showModelButton ? getShortModelName(modelDisplayName) : ""
-		useEffect(() => {
-			if (!showNavbar) {
-				UiServiceClient.setModelLabel(StringRequest.create({ value: titleBarModelName })).catch((error) =>
-					console.error("Failed to show the model in the title bar:", error),
-				)
-			}
-		}, [showNavbar, titleBarModelName])
 
 		// The Navbar is mounted in the same commit as this component, so its slot only exists after the first render.
 		const [navbarSlot, setNavbarSlot] = useState<HTMLElement | null>(null)
@@ -1481,23 +1417,11 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 				</Tooltip>
 
 				{menus}
-
-				{showModelButton && (
-					<ModelContainer>
-						<ModelButtonWrapper>
-							<ModelDisplayButton
-								disabled={false}
-								onClick={handleModelButtonClick}
-								role="button"
-								tabIndex={0}
-								title={opensLocalModels ? "Open Local Models" : "Open API Settings"}>
-								<ModelButtonContent className="text-xs">{modelDisplayName}</ModelButtonContent>
-							</ModelDisplayButton>
-						</ModelButtonWrapper>
-					</ModelContainer>
-				)}
 			</ButtonGroup>
 		)
+
+		const modelLineHeight = showModelButton ? MODEL_LINE_HEIGHT : 0
+		const showHint = !inputValue && selectedImages.length === 0 && selectedFiles.length === 0
 
 		return (
 			<div>
@@ -1570,14 +1494,14 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 							borderRight: isTextAreaFocused ? 0 : undefined,
 							borderTop: isTextAreaFocused ? 0 : undefined,
 							borderBottom: isTextAreaFocused ? 0 : undefined,
-							padding: `9px 28px ${9 + thumbnailsHeight}px 9px`,
+							padding: `9px 28px ${9 + thumbnailsHeight + modelLineHeight}px 9px`,
 						}}
 					/>
 					<DynamicTextArea
 						autoFocus={true}
 						data-testid="chat-input"
 						maxRows={10}
-						minRows={3}
+						minRows={showModelButton ? 2 : 3}
 						onBlur={handleBlur}
 						onChange={(e) => {
 							handleInputChange(e)
@@ -1627,7 +1551,7 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 							borderLeft: 0,
 							borderRight: 0,
 							borderTop: 0,
-							borderBottom: `${thumbnailsHeight}px solid transparent`,
+							borderBottom: `${thumbnailsHeight + modelLineHeight}px solid transparent`,
 							borderColor: "transparent",
 							// borderRight: "54px solid transparent",
 							// borderLeft: "9px solid transparent", // NOTE: react-textarea-autosize doesn't calculate correct height when using borderLeft/borderRight so we need to use horizontal padding instead
@@ -1647,13 +1571,27 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 						}}
 						value={inputValue}
 					/>
-					{!inputValue && selectedImages.length === 0 && selectedFiles.length === 0 && (
-						<div className="text-xs absolute bottom-5 left-6.5 right-16 text-(--vscode-input-placeholderForeground)/50 whitespace-nowrap overflow-hidden text-ellipsis pointer-events-none z-1">
-							{cloudActOnly
-								? "Type / for slash commands & workflows, hold shift to drag in images"
-								: "Type @ for context, / for slash commands & workflows, hold shift to drag in files/images"}
-						</div>
-					)}
+					<div className="absolute bottom-4.5 left-5.5 right-12 z-10 flex h-5 items-center gap-1.5 text-xs pointer-events-none">
+						{showModelButton && (
+							<button
+								aria-label={`Choose Model (current: ${modelDisplayName})`}
+								className="pointer-events-auto flex h-5 max-w-[75%] shrink-0 cursor-pointer items-center gap-1 rounded-xs border-0 bg-transparent px-1 text-description hover:bg-(--vscode-toolbar-hoverBackground) hover:text-foreground"
+								data-testid="model-button"
+								onClick={handleModelButtonClick}
+								type="button">
+								<CpuIcon className="shrink-0" size={12} />
+								<span className="truncate">{getShortModelName(modelDisplayName)}</span>
+								<ChevronDownIcon className="shrink-0" size={12} />
+							</button>
+						)}
+						{showHint && (
+							<div className="min-w-0 flex-1 truncate pl-1 text-(--vscode-input-placeholderForeground)/50">
+								{cloudActOnly
+									? "Type / for slash commands & workflows, hold shift to drag in images"
+									: "Type @ for context, / for slash commands & workflows, hold shift to drag in files/images"}
+							</div>
+						)}
+					</div>
 					{(selectedImages.length > 0 || selectedFiles.length > 0) && (
 						<Thumbnails
 							files={selectedFiles}
@@ -1665,7 +1603,7 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 							style={{
 								position: "absolute",
 								paddingTop: 4,
-								bottom: 14,
+								bottom: 14 + modelLineHeight,
 								left: 22,
 								right: 47, // (54 + 9) + 4 extra padding
 								zIndex: 2,

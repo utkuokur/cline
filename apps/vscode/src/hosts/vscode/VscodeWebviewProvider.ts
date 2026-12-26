@@ -44,13 +44,6 @@ export class VscodeWebviewProvider extends WebviewProvider implements vscode.Web
 		return this.webview?.visible || false
 	}
 
-	override setModelLabel(label: string) {
-		if (this.webview) {
-			// VS Code shows this as "Cline: <label>"; undefined restores the plain "Cline".
-			this.webview.title = label || undefined
-		}
-	}
-
 	override updateTopBarButtons() {
 		for (const setting of TOP_BAR_BUTTON_SETTINGS) {
 			vscode.commands.executeCommand("setContext", `cline.${setting}`, StateManager.get().getGlobalStateKey(setting))

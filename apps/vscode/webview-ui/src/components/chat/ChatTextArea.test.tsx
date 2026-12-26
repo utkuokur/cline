@@ -1,7 +1,7 @@
 import { PlanActMode } from "@shared/proto/cline/state"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { StateServiceClient, UiServiceClient } from "@/services/grpc-client"
+import { StateServiceClient } from "@/services/grpc-client"
 import ChatTextArea, { getShortModelName } from "./ChatTextArea"
 
 const mocks = vi.hoisted(() => ({
@@ -62,7 +62,6 @@ vi.mock("@/services/grpc-client", () => ({
 		updateSettings: vi.fn(async () => ({})),
 	},
 	UiServiceClient: {
-		setModelLabel: vi.fn(async () => ({})),
 		subscribeToComposerControlClicked: vi.fn((_request, { onResponse }) => {
 			mocks.clickTitleBarControl = (value) => onResponse({ value })
 			return () => {}
@@ -128,13 +127,15 @@ describe("ChatTextArea model label", () => {
 	it("opens Local Models when the model runs on Ollama or LM Studio", () => {
 		mocks.selectedProvider = "lmstudio"
 		renderTextArea()
-		fireEvent.click(screen.getByTitle("Open Local Models"))
+		fireEvent.click(screen.getByTestId("model-button"))
 		expect(mocks.navigateToSettingsModelPicker).toHaveBeenCalledWith({ targetSection: "local-models" })
 	})
 
 	it("shows the local provider, model, and local-only controls for a local task", () => {
 		const { textarea } = renderTextArea()
-		expect(screen.getByTitle("Open API Settings")).toHaveTextContent("anthropic:text-only-model")
+		expect(screen.getByRole("button", { name: "Choose Model (current: anthropic:text-only-model)" })).toHaveTextContent(
+			"text-only-model",
+		)
 		expect(screen.getByTestId("context-button")).toBeInTheDocument()
 		expect(screen.getByTestId("mcp-toggle")).toBeInTheDocument()
 		expect(screen.getByTestId("rules-toggle")).toBeInTheDocument()
@@ -149,7 +150,9 @@ describe("ChatTextArea model label", () => {
 	])("shows the cloud model and hides local-only controls when %s", (_case, cloudState) => {
 		mocks.cloudState = { ...cloudState, cloudModelId: "anthropic/claude-sonnet-4.5" }
 		const { textarea } = renderTextArea()
-		expect(screen.getByTitle("Open API Settings")).toHaveTextContent("cline:anthropic/claude-sonnet-4.5")
+		expect(
+			screen.getByRole("button", { name: "Choose Model (current: cline:anthropic/claude-sonnet-4.5)" }),
+		).toHaveTextContent("claude-sonnet-4.5")
 		expect(screen.queryByTestId("mode-switch")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("context-button")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("mcp-toggle")).not.toBeInTheDocument()
@@ -170,7 +173,7 @@ describe("ChatTextArea model label", () => {
 		renderTextArea()
 		mocks.buttons = {}
 
-		expect(screen.queryByTitle("Open API Settings")).not.toBeInTheDocument()
+		expect(screen.queryByTestId("model-button")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("context-button")).not.toBeInTheDocument()
 		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-button", "false")
 		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-button", "false")
@@ -190,39 +193,28 @@ describe("ChatTextArea controls in the VS Code title bar", () => {
 		mocks.showNavbar = false
 		mocks.selectedProvider = "openai"
 		mocks.navigateToChat.mockReset()
-		vi.mocked(UiServiceClient.setModelLabel).mockClear()
 	})
 
 	afterEach(() => {
 		mocks.showNavbar = true
 	})
 
-	it("draws no buttons in the webview and shows the model in the title", () => {
+	it("draws only the model button in the webview", () => {
 		renderTextArea()
 
 		expect(screen.queryByTestId("files-button")).not.toBeInTheDocument()
-		expect(screen.queryByTitle("Open API Settings")).not.toBeInTheDocument()
+		expect(screen.getByTestId("model-button")).toHaveTextContent("text-only-model")
 		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-button", "false")
 		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-button", "false")
-		expect(UiServiceClient.setModelLabel).toHaveBeenCalledWith(expect.objectContaining({ value: "text-only-model" }))
 	})
 
-	it("shows the plain title when the model is switched off", () => {
-		mocks.buttons = { showModelButton: false }
-		renderTextArea()
-		mocks.buttons = {}
-
-		expect(UiServiceClient.setModelLabel).toHaveBeenCalledWith(expect.objectContaining({ value: "" }))
-	})
-
-	it("opens the model settings", () => {
+	it("opens the model settings with the model button", () => {
 		mocks.navigateToSettingsModelPicker.mockReset()
 		renderTextArea()
 
-		act(() => mocks.clickTitleBarControl("model"))
+		fireEvent.click(screen.getByTestId("model-button"))
 
 		expect(mocks.navigateToSettingsModelPicker).toHaveBeenCalledWith({ targetSection: "api-config" })
-		expect(mocks.navigateToChat).not.toHaveBeenCalled()
 	})
 
 	it("inserts @ and opens the context menu", async () => {

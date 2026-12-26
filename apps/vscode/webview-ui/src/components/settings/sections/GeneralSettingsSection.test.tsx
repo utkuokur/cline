@@ -77,7 +77,7 @@ describe("GeneralSettingsSection top bar buttons", () => {
 	})
 
 	it.each([
-		["Show model", "showModelButton"],
+		["Show model button", "showModelButton"],
 		["Show Add Context button", "showAddContextButton"],
 		["Show MCP servers button", "showMcpServersButton"],
 		["Show rules and skills button", "showRulesButton"],

@@ -134,6 +134,10 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 			controller.stateManager.setGlobalState("showCost", request.showCost)
 		}
 
+		if (request.showModelButton !== undefined) {
+			controller.stateManager.setGlobalState("showModelButton", request.showModelButton)
+		}
+
 		const changedButtons = TOP_BAR_BUTTON_SETTINGS.filter((setting) => request[setting] !== undefined)
 		for (const setting of changedButtons) {
 			controller.stateManager.setGlobalState(setting, !!request[setting])

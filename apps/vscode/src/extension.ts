@@ -145,7 +145,6 @@ export async function activate(context: vscode.ExtensionContext) {
 	)
 	context.subscriptions.push(vscode.commands.registerCommand(commands.McpButton, () => sendMcpButtonClickedEvent()))
 	context.subscriptions.push(
-		vscode.commands.registerCommand(commands.ModelButton, () => sendComposerControlClickedEvent("model")),
 		vscode.commands.registerCommand(commands.AddContextButton, () => sendComposerControlClickedEvent("context")),
 		vscode.commands.registerCommand(commands.AddFilesButton, () => sendComposerControlClickedEvent("files")),
 		vscode.commands.registerCommand(commands.McpServersMenuButton, () => sendComposerControlClickedEvent("servers")),
