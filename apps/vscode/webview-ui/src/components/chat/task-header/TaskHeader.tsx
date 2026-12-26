@@ -128,11 +128,7 @@ const TaskHeader: React.FC<TaskHeaderProps> = ({ task, totalCost, onClose }) => 
 									<span className="text-xs sm:text-sm">${totalCost?.toFixed(4)}</span>
 								</div>
 							)}
-							<DeleteTaskButton
-								className={BUTTON_CLASS}
-								taskId={currentTaskItem?.id}
-								taskSize={currentTaskItem?.size}
-							/>
+							<DeleteTaskButton className={BUTTON_CLASS} taskId={currentTaskItem?.id} />
 							{!currentCloudTask && (
 								<RenameTaskButton
 									className={BUTTON_CLASS}

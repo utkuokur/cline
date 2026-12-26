@@ -12,6 +12,9 @@ const prefix = name === "claude-dev" ? "cline" : name
 const ClineCommands = {
 	PlusButton: prefix + ".plusButtonClicked",
 	McpButton: prefix + ".mcpButtonClicked",
+	AddFilesButton: prefix + ".addFilesButtonClicked",
+	McpServersMenuButton: prefix + ".mcpServersMenuButtonClicked",
+	RulesMenuButton: prefix + ".rulesMenuButtonClicked",
 	MarketplaceButton: prefix + ".marketplaceButtonClicked",
 	SettingsButton: prefix + ".settingsButtonClicked",
 	HistoryButton: prefix + ".historyButtonClicked",

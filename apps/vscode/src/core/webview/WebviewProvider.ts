@@ -64,6 +64,13 @@ export abstract class WebviewProvider {
 	abstract isVisible(): boolean
 
 	/**
+	 * Shows the selected model next to the view title. Hosts without a view title ignore it.
+	 *
+	 * @param _label - The model name, or an empty string to show the plain title
+	 */
+	setModelLabel(_label: string): void {}
+
+	/**
 	 * Defines and returns the HTML that should be rendered within the webview panel.
 	 *
 	 * @remarks This is also the place where references to the React webview build files

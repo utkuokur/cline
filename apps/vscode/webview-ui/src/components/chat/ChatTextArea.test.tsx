@@ -1,15 +1,18 @@
 import { PlanActMode } from "@shared/proto/cline/state"
-import { fireEvent, render, screen } from "@testing-library/react"
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { StateServiceClient } from "@/services/grpc-client"
-import ChatTextArea from "./ChatTextArea"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { StateServiceClient, UiServiceClient } from "@/services/grpc-client"
+import ChatTextArea, { getShortModelName } from "./ChatTextArea"
 
 const mocks = vi.hoisted(() => ({
 	supportsImages: true as boolean | undefined,
 	selectedProvider: "anthropic",
 	mode: "act" as "act" | "plan",
+	navigateToChat: vi.fn(),
 	navigateToSettingsModelPicker: vi.fn(),
 	cloudState: {} as Record<string, unknown>,
+	showNavbar: true,
+	clickTitleBarControl: (_control: string) => {},
 }))
 
 vi.mock("@/context/ExtensionStateContext", () => ({
@@ -21,6 +24,7 @@ vi.mock("@/context/ExtensionStateContext", () => ({
 		globalWorkflowToggles: {},
 		remoteWorkflowToggles: {},
 		remoteConfigSettings: undefined,
+		navigateToChat: mocks.navigateToChat,
 		navigateToSettingsModelPicker: mocks.navigateToSettingsModelPicker,
 		mcpServers: [],
 		...mocks.cloudState,
@@ -28,7 +32,7 @@ vi.mock("@/context/ExtensionStateContext", () => ({
 }))
 
 vi.mock("@/context/PlatformContext", () => ({
-	usePlatform: () => ({ togglePlanActKeys: "Meta+Shift+a" }),
+	useShowNavbar: () => mocks.showNavbar,
 }))
 
 vi.mock("@/hooks/useNormalizedApiConfiguration", () => ({
@@ -51,32 +55,48 @@ vi.mock("@/services/grpc-client", () => ({
 		togglePlanActModeProto: vi.fn(async () => ({})),
 		updateSettings: vi.fn(async () => ({})),
 	},
+	UiServiceClient: {
+		setModelLabel: vi.fn(async () => ({})),
+		subscribeToComposerControlClicked: vi.fn((_request, { onResponse }) => {
+			mocks.clickTitleBarControl = (value) => onResponse({ value })
+			return () => {}
+		}),
+	},
 }))
 
-vi.mock("../cline-rules/ClineRulesToggleModal", () => ({ default: () => <div data-testid="rules-toggle" /> }))
-vi.mock("./ServersToggleModal", () => ({ default: () => <div data-testid="mcp-toggle" /> }))
+type MenuProps = { isVisible: boolean; showButton: boolean }
+// A function declaration, so that it exists when the hoisted vi.mock factories run.
+function menuMock(testId: string) {
+	return (props: MenuProps) => <div data-button={props.showButton} data-open={props.isVisible} data-testid={testId} />
+}
+vi.mock("../cline-rules/ClineRulesToggleModal", () => ({ default: menuMock("rules-toggle") }))
+vi.mock("./ServersToggleModal", () => ({ default: menuMock("mcp-toggle") }))
 
 const PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
 
-function renderTextArea(selectedImages: string[] = []) {
+function renderTextArea(selectedImages: string[] = [], shouldDisableFilesAndImages = false) {
 	const setSelectedImages = vi.fn()
+	const onSelectFilesAndImages = vi.fn()
 	render(
-		<ChatTextArea
-			activeQuote={null}
-			inputValue=""
-			onSelectFilesAndImages={vi.fn()}
-			onSend={vi.fn()}
-			placeholderText="Type a message"
-			selectedFiles={[]}
-			selectedImages={selectedImages}
-			sendingDisabled={false}
-			setInputValue={vi.fn()}
-			setSelectedFiles={vi.fn()}
-			setSelectedImages={setSelectedImages}
-			shouldDisableFilesAndImages={false}
-		/>,
+		<>
+			{mocks.showNavbar && <div id="cline-top-controls" />}
+			<ChatTextArea
+				activeQuote={null}
+				inputValue=""
+				onSelectFilesAndImages={onSelectFilesAndImages}
+				onSend={vi.fn()}
+				placeholderText="Type a message"
+				selectedFiles={[]}
+				selectedImages={selectedImages}
+				sendingDisabled={false}
+				setInputValue={vi.fn()}
+				setSelectedFiles={vi.fn()}
+				setSelectedImages={setSelectedImages}
+				shouldDisableFilesAndImages={shouldDisableFilesAndImages}
+			/>
+		</>,
 	)
-	return { textarea: screen.getByPlaceholderText("Type a message"), setSelectedImages }
+	return { textarea: screen.getByPlaceholderText("Type a message"), setSelectedImages, onSelectFilesAndImages }
 }
 
 function pasteImage(target: HTMLElement) {
@@ -108,7 +128,7 @@ describe("ChatTextArea model label", () => {
 	it("shows the local provider, model, and local-only controls for a local task", () => {
 		const { textarea } = renderTextArea()
 		expect(screen.getByTitle("Open API Settings")).toHaveTextContent("anthropic:text-only-model")
-		expect(screen.getByTestId("context-button")).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "Add Context" })).not.toBeInTheDocument()
 		expect(screen.getByTestId("mcp-toggle")).toBeInTheDocument()
 		expect(screen.getByTestId("rules-toggle")).toBeInTheDocument()
 		expect(screen.getByText(/Type @ for context/)).toBeInTheDocument()
@@ -124,7 +144,6 @@ describe("ChatTextArea model label", () => {
 		const { textarea } = renderTextArea()
 		expect(screen.getByTitle("Open API Settings")).toHaveTextContent("cline:anthropic/claude-sonnet-4.5")
 		expect(screen.queryByTestId("mode-switch")).not.toBeInTheDocument()
-		expect(screen.queryByTestId("context-button")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("mcp-toggle")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("rules-toggle")).not.toBeInTheDocument()
 		expect(screen.getByTestId("files-button")).toBeInTheDocument()
@@ -138,6 +157,63 @@ describe("ChatTextArea model label", () => {
 		renderTextArea()
 
 		expect(StateServiceClient.updateSettings).toHaveBeenCalledWith(expect.objectContaining({ mode: PlanActMode.ACT }))
+	})
+})
+
+describe("ChatTextArea controls in the VS Code title bar", () => {
+	beforeEach(() => {
+		mocks.showNavbar = false
+		mocks.selectedProvider = "openai"
+		mocks.navigateToChat.mockReset()
+		vi.mocked(UiServiceClient.setModelLabel).mockClear()
+	})
+
+	afterEach(() => {
+		mocks.showNavbar = true
+	})
+
+	it("draws no buttons in the webview and shows the model in the title", () => {
+		renderTextArea()
+
+		expect(screen.queryByTestId("files-button")).not.toBeInTheDocument()
+		expect(screen.queryByTitle("Open API Settings")).not.toBeInTheDocument()
+		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-button", "false")
+		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-button", "false")
+		expect(UiServiceClient.setModelLabel).toHaveBeenCalledWith(expect.objectContaining({ value: "text-only-model" }))
+	})
+
+	it("opens one menu at a time and closes it on a second click", () => {
+		renderTextArea()
+
+		act(() => mocks.clickTitleBarControl("servers"))
+		expect(mocks.navigateToChat).toHaveBeenCalled()
+		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-open", "true")
+
+		act(() => mocks.clickTitleBarControl("rules"))
+		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-open", "false")
+		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-open", "true")
+
+		act(() => mocks.clickTitleBarControl("rules"))
+		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-open", "false")
+	})
+
+	it("opens the file picker unless the attachment limit is reached", () => {
+		const { onSelectFilesAndImages } = renderTextArea()
+		act(() => mocks.clickTitleBarControl("files"))
+		expect(onSelectFilesAndImages).toHaveBeenCalledTimes(1)
+
+		cleanup()
+		const full = renderTextArea([], true)
+		act(() => mocks.clickTitleBarControl("files"))
+		expect(full.onSelectFilesAndImages).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		["openai-compat:moonshotai/kimi-k3.1-pro", "kimi-k3.1-pro"],
+		["ollama:llama3:8b", "llama3:8b"],
+		["unknown", "unknown"],
+	])("shortens %s to %s", (full, short) => {
+		expect(getShortModelName(full)).toBe(short)
 	})
 })
 

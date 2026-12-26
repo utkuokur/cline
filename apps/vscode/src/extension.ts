@@ -7,6 +7,7 @@ import * as vscode from "vscode"
 import { Logger } from "@/shared/services/Logger"
 import { sendAccountButtonClickedEvent } from "./core/controller/ui/subscribeToAccountButtonClicked"
 import { sendChatButtonClickedEvent } from "./core/controller/ui/subscribeToChatButtonClicked"
+import { sendComposerControlClickedEvent } from "./core/controller/ui/subscribeToComposerControlClicked"
 import { sendHistoryButtonClickedEvent } from "./core/controller/ui/subscribeToHistoryButtonClicked"
 import { sendMarketplaceButtonClickedEvent } from "./core/controller/ui/subscribeToMarketplaceButtonClicked"
 import { sendMcpButtonClickedEvent } from "./core/controller/ui/subscribeToMcpButtonClicked"
@@ -143,6 +144,11 @@ export async function activate(context: vscode.ExtensionContext) {
 		}),
 	)
 	context.subscriptions.push(vscode.commands.registerCommand(commands.McpButton, () => sendMcpButtonClickedEvent()))
+	context.subscriptions.push(
+		vscode.commands.registerCommand(commands.AddFilesButton, () => sendComposerControlClickedEvent("files")),
+		vscode.commands.registerCommand(commands.McpServersMenuButton, () => sendComposerControlClickedEvent("servers")),
+		vscode.commands.registerCommand(commands.RulesMenuButton, () => sendComposerControlClickedEvent("rules")),
+	)
 	context.subscriptions.push(
 		vscode.commands.registerCommand(commands.MarketplaceButton, () => sendMarketplaceButtonClickedEvent()),
 	)

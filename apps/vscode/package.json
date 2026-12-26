@@ -138,6 +138,21 @@
 				"icon": "$(server)"
 			},
 			{
+				"command": "cline.addFilesButtonClicked",
+				"title": "Add Files & Images",
+				"icon": "$(attach)"
+			},
+			{
+				"command": "cline.mcpServersMenuButtonClicked",
+				"title": "Manage MCP Servers",
+				"icon": "$(server)"
+			},
+			{
+				"command": "cline.rulesMenuButtonClicked",
+				"title": "Rules, Workflows & Skills",
+				"icon": "$(law)"
+			},
+			{
 				"command": "cline.marketplaceButtonClicked",
 				"title": "Customize",
 				"icon": "$(wrench)"
@@ -255,28 +270,43 @@
 		"menus": {
 			"view/title": [
 				{
-					"command": "cline.plusButtonClicked",
+					"command": "cline.addFilesButtonClicked",
 					"group": "navigation@1",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.marketplaceButtonClicked",
+					"command": "cline.mcpServersMenuButtonClicked",
 					"group": "navigation@2",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.historyButtonClicked",
+					"command": "cline.rulesMenuButtonClicked",
 					"group": "navigation@3",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.accountButtonClicked",
+					"command": "cline.plusButtonClicked",
+					"group": "navigation@4",
+					"when": "view == claude-dev.SidebarProvider"
+				},
+				{
+					"command": "cline.marketplaceButtonClicked",
 					"group": "navigation@5",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.settingsButtonClicked",
+					"command": "cline.historyButtonClicked",
 					"group": "navigation@6",
+					"when": "view == claude-dev.SidebarProvider"
+				},
+				{
+					"command": "cline.accountButtonClicked",
+					"group": "navigation@7",
+					"when": "view == claude-dev.SidebarProvider"
+				},
+				{
+					"command": "cline.settingsButtonClicked",
+					"group": "navigation@8",
 					"when": "view == claude-dev.SidebarProvider"
 				}
 			],

@@ -42,6 +42,13 @@ export class VscodeWebviewProvider extends WebviewProvider implements vscode.Web
 		return this.webview?.visible || false
 	}
 
+	override setModelLabel(label: string) {
+		if (this.webview) {
+			// VS Code shows this as "Cline: <label>"; undefined restores the plain "Cline".
+			this.webview.title = label || undefined
+		}
+	}
+
 	public getWebview(): vscode.WebviewView | undefined {
 		return this.webview
 	}
@@ -124,8 +131,6 @@ export class VscodeWebviewProvider extends WebviewProvider implements vscode.Web
 		}
 
 		Logger.log("[VscodeWebviewProvider] Webview view resolved")
-
-		// Title setting logic removed to allow VSCode to use the container title primarily.
 	}
 
 	/**

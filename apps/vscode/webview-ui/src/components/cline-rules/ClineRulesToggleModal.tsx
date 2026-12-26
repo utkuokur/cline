@@ -26,7 +26,14 @@ import NewRuleRow from "./NewRuleRow"
 import RuleRow from "./RuleRow"
 import RulesToggleList from "./RulesToggleList"
 
-const ClineRulesToggleModal: React.FC = () => {
+interface ClineRulesToggleModalProps {
+	isVisible: boolean
+	onVisibleChange: (isVisible: boolean) => void
+	/** False when the button is in the VS Code title bar, outside the webview. */
+	showButton: boolean
+}
+
+const ClineRulesToggleModal: React.FC<ClineRulesToggleModalProps> = ({ isVisible, onVisibleChange, showButton }) => {
 	const {
 		globalClineRulesToggles = {},
 		localClineRulesToggles = {},
@@ -55,11 +62,10 @@ const ClineRulesToggleModal: React.FC = () => {
 	const [localSkills, setLocalSkills] = useState<SkillInfo[]>([])
 
 	const isWindows = !isMacOSOrLinux()
-	const [isVisible, setIsVisible] = useState(false)
 	const buttonRef = useRef<HTMLDivElement>(null)
 	const modalRef = useRef<HTMLDivElement>(null)
 	const { width: viewportWidth, height: viewportHeight } = useWindowSize()
-	const [arrowPosition, setArrowPosition] = useState(0)
+	const [arrowPosition, setArrowPosition] = useState<number>()
 	const [menuPosition, setMenuPosition] = useState(0)
 	const [currentView, setCurrentView] = useState<"rules" | "workflows" | "hooks" | "skills">("rules")
 
@@ -379,7 +385,7 @@ const ClineRulesToggleModal: React.FC = () => {
 
 	// Close modal when clicking outside
 	useClickAway(modalRef, () => {
-		setIsVisible(false)
+		onVisibleChange(false)
 	})
 
 	// Calculate positions for modal and arrow
@@ -390,26 +396,28 @@ const ClineRulesToggleModal: React.FC = () => {
 			const rightPosition = document.documentElement.clientWidth - buttonCenter - 5
 
 			setArrowPosition(rightPosition)
-			setMenuPosition(buttonRect.top + 1)
+			setMenuPosition(buttonRect.bottom)
 		}
 	}, [isVisible, viewportWidth, viewportHeight])
 
 	return (
 		<div className="inline-flex min-w-0 max-w-full items-center" ref={modalRef}>
-			<div className="inline-flex w-full items-center" ref={buttonRef}>
-				<Tooltip>
-					{!isVisible && <TooltipContent>Customize</TooltipContent>}
-					<TooltipTrigger>
-						<VSCodeButton
-							appearance="icon"
-							aria-label={isVisible ? "Hide Customize" : "Show Customize"}
-							className="p-0 m-0 flex items-center"
-							onClick={() => setIsVisible(!isVisible)}>
-							<i className="codicon codicon-law" style={{ fontSize: "12.5px" }} />
-						</VSCodeButton>
-					</TooltipTrigger>
-				</Tooltip>
-			</div>
+			{showButton && (
+				<div className="inline-flex w-full items-center" ref={buttonRef}>
+					<Tooltip>
+						{!isVisible && <TooltipContent>Customize</TooltipContent>}
+						<TooltipTrigger>
+							<VSCodeButton
+								appearance="icon"
+								aria-label={isVisible ? "Hide Customize" : "Show Customize"}
+								className="p-0 m-0 flex items-center"
+								onClick={() => onVisibleChange(!isVisible)}>
+								<i className="codicon codicon-law" style={{ fontSize: "12.5px" }} />
+							</VSCodeButton>
+						</TooltipTrigger>
+					</Tooltip>
+				</div>
+			)}
 
 			{isVisible && (
 				<PopupModalContainer $arrowPosition={arrowPosition} $menuPosition={menuPosition}>

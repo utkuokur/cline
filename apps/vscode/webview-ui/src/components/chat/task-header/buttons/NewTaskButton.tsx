@@ -1,6 +1,5 @@
 import { ArrowLeftIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 const NewTaskButton: React.FC<{
@@ -8,22 +7,19 @@ const NewTaskButton: React.FC<{
 	className?: string
 }> = ({ className, onClick }) => {
 	return (
-		<Tooltip>
-			<TooltipContent side="left">Go Back</TooltipContent>
-			<TooltipTrigger className={cn("flex items-center", className)}>
-				<Button
-					aria-label="Go Back"
-					onClick={(e) => {
-						e.preventDefault()
-						e.stopPropagation()
-						onClick()
-					}}
-					size="icon"
-					variant="icon">
-					<ArrowLeftIcon />
-				</Button>
-			</TooltipTrigger>
-		</Tooltip>
+		<span className={cn("flex items-center", className)}>
+			<Button
+				aria-label="Go Back"
+				onClick={(e) => {
+					e.preventDefault()
+					e.stopPropagation()
+					onClick()
+				}}
+				size="icon"
+				variant="icon">
+				<ArrowLeftIcon />
+			</Button>
+		</span>
 	)
 }
 

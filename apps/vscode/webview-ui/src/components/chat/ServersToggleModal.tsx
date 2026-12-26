@@ -10,13 +10,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { McpServiceClient } from "@/services/grpc-client"
 
-const ServersToggleModal: React.FC = () => {
+interface ServersToggleModalProps {
+	isVisible: boolean
+	onVisibleChange: (isVisible: boolean) => void
+	/** False when the button is in the VS Code title bar, outside the webview. */
+	showButton: boolean
+}
+
+const ServersToggleModal: React.FC<ServersToggleModalProps> = ({ isVisible, onVisibleChange, showButton }) => {
 	const { mcpServers, navigateToMcp, setMcpServers } = useExtensionState()
-	const [isVisible, setIsVisible] = useState(false)
 	const buttonRef = useRef<HTMLDivElement>(null)
 	const modalRef = useRef<HTMLDivElement>(null)
 	const { width: viewportWidth, height: viewportHeight } = useWindowSize()
-	const [arrowPosition, setArrowPosition] = useState(0)
+	const [arrowPosition, setArrowPosition] = useState<number>()
 	const [menuPosition, setMenuPosition] = useState(0)
 
 	useEffect(() => {
@@ -36,7 +42,7 @@ const ServersToggleModal: React.FC = () => {
 
 	// Close modal when clicking outside
 	useClickAway(modalRef, () => {
-		setIsVisible(false)
+		onVisibleChange(false)
 	})
 
 	// Calculate positions for modal and arrow
@@ -47,26 +53,28 @@ const ServersToggleModal: React.FC = () => {
 			const rightPosition = document.documentElement.clientWidth - buttonCenter - 5
 
 			setArrowPosition(rightPosition)
-			setMenuPosition(buttonRect.top + 1)
+			setMenuPosition(buttonRect.bottom)
 		}
 	}, [isVisible, viewportWidth, viewportHeight])
 
 	return (
 		<div className="inline-flex min-w-0 max-w-full items-center" ref={modalRef}>
-			<div className="inline-flex w-full items-center" ref={buttonRef}>
-				<Tooltip>
-					{!isVisible && <TooltipContent>Manage MCP Servers</TooltipContent>}
-					<TooltipTrigger>
-						<VSCodeButton
-							appearance="icon"
-							aria-label={isVisible ? "Hide MCP Servers" : "Show MCP Servers"}
-							className="p-0 m-0 flex items-center"
-							onClick={() => setIsVisible(!isVisible)}>
-							<i className="codicon codicon-server" style={{ fontSize: "12.5px" }} />
-						</VSCodeButton>
-					</TooltipTrigger>
-				</Tooltip>
-			</div>
+			{showButton && (
+				<div className="inline-flex w-full items-center" ref={buttonRef}>
+					<Tooltip>
+						{!isVisible && <TooltipContent>Manage MCP Servers</TooltipContent>}
+						<TooltipTrigger>
+							<VSCodeButton
+								appearance="icon"
+								aria-label={isVisible ? "Hide MCP Servers" : "Show MCP Servers"}
+								className="p-0 m-0 flex items-center"
+								onClick={() => onVisibleChange(!isVisible)}>
+								<i className="codicon codicon-server" style={{ fontSize: "12.5px" }} />
+							</VSCodeButton>
+						</TooltipTrigger>
+					</Tooltip>
+				</div>
+			)}
 
 			{isVisible && (
 				<PopupModalContainer $arrowPosition={arrowPosition} $menuPosition={menuPosition}>
@@ -77,10 +85,10 @@ const ServersToggleModal: React.FC = () => {
 								appearance="icon"
 								aria-label="Go to MCP server settings"
 								onClick={() => {
-									setIsVisible(false)
+									onVisibleChange(false)
 									navigateToMcp("configure")
 								}}>
-								<span className="codicon codicon-gear text-[10px]"></span>
+								<span className="codicon codicon-gear text-[10px]" />
 							</VSCodeButton>
 						</div>
 					</div>

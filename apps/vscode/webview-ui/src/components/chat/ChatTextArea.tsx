@@ -1,12 +1,13 @@
 import { isLocalRuntime } from "@cline/shared/browser"
+import type { ComposerControl } from "@shared/composer-controls"
 import { mentionRegex, mentionRegexGlobal } from "@shared/context-mentions"
-import { StringRequest } from "@shared/proto/cline/common"
+import { EmptyRequest, StringRequest } from "@shared/proto/cline/common"
 import { FileSearchRequest, FileSearchType, RelativePathsRequest } from "@shared/proto/cline/file"
 import { PlanActMode, UpdateSettingsRequest } from "@shared/proto/cline/state"
 import { type SlashCommand } from "@shared/slashCommands"
 
 import { VSCodeButton } from "@vscode/webview-ui-toolkit/react"
-import { AtSignIcon, PlusIcon, TriangleAlertIcon } from "lucide-react"
+import { PaperclipIcon, TriangleAlertIcon } from "lucide-react"
 import type React from "react"
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -19,10 +20,10 @@ import Thumbnails from "@/components/common/Thumbnails"
 import { getModeSpecificFields } from "@/components/settings/utils/providerUtils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useExtensionState } from "@/context/ExtensionStateContext"
-
+import { useShowNavbar } from "@/context/PlatformContext"
 import { useNormalizedApiConfiguration } from "@/hooks/useNormalizedApiConfiguration"
 import { cn } from "@/lib/utils"
-import { FileServiceClient, StateServiceClient } from "@/services/grpc-client"
+import { FileServiceClient, StateServiceClient, UiServiceClient } from "@/services/grpc-client"
 import {
 	ContextMenuOptionType,
 	getContextMenuOptionIndex,
@@ -92,6 +93,16 @@ interface GitCommit {
 	value: string
 	label: string
 	description: string
+}
+
+/** "openai-compat:moonshotai/kimi-k3" -> "kimi-k3": the title bar has no room for provider and vendor. */
+export function getShortModelName(modelDisplayName: string): string {
+	return (
+		modelDisplayName
+			.slice(modelDisplayName.indexOf(":") + 1)
+			.split("/")
+			.at(-1) || modelDisplayName
+	)
 }
 
 const PLAN_MODE_COLOR = "var(--vscode-activityWarningBadge-background)"
@@ -196,6 +207,7 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			globalWorkflowToggles,
 			remoteWorkflowToggles,
 			remoteConfigSettings,
+			navigateToChat,
 			navigateToSettingsModelPicker,
 			mcpServers,
 			clineMessages = [],
@@ -1018,47 +1030,6 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			[updateCursorPosition],
 		)
 
-		const handleContextButtonClick = useCallback(() => {
-			// Focus the textarea first
-			textAreaRef.current?.focus()
-
-			// If input is empty, just insert @
-			if (!inputValue.trim()) {
-				const event = {
-					target: {
-						value: "@",
-						selectionStart: 1,
-					},
-				} as React.ChangeEvent<HTMLTextAreaElement>
-				handleInputChange(event)
-				updateHighlights()
-				return
-			}
-
-			// If input ends with space or is empty, just append @
-			if (inputValue.endsWith(" ")) {
-				const event = {
-					target: {
-						value: `${inputValue}@`,
-						selectionStart: inputValue.length + 1,
-					},
-				} as React.ChangeEvent<HTMLTextAreaElement>
-				handleInputChange(event)
-				updateHighlights()
-				return
-			}
-
-			// Otherwise add space then @
-			const event = {
-				target: {
-					value: `${inputValue} @`,
-					selectionStart: inputValue.length + 2,
-				},
-			} as React.ChangeEvent<HTMLTextAreaElement>
-			handleInputChange(event)
-			updateHighlights()
-		}, [inputValue, handleInputChange, updateHighlights])
-
 		// Ollama and LM Studio models are chosen from the Local Models tab.
 		const opensLocalModels = !cloudActOnly && isLocalRuntime(selectedProvider)
 		const handleModelButtonClick = () => {
@@ -1120,6 +1091,48 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 					return `${selectedProvider}:${selectedModelId}`
 			}
 		}, [apiConfiguration, mode, selectedProvider, selectedModelId, cloudActOnly, cloudModelId])
+
+		// VS Code draws its own title bar above the webview, so there the composer controls are title bar buttons and
+		// the model is part of the title. The other hosts show them in our Navbar.
+		const showNavbar = useShowNavbar()
+		const [openMenu, setOpenMenu] = useState<"servers" | "rules" | null>(null)
+		const handleMenuVisibleChange = (menu: "servers" | "rules") => (isVisible: boolean) =>
+			setOpenMenu((current) => (isVisible ? menu : current === menu ? null : current))
+
+		const handleTitleBarControlRef = useRef<(control: ComposerControl) => void>(() => {})
+		handleTitleBarControlRef.current = (control) => {
+			navigateToChat()
+			if (control !== "files") {
+				setOpenMenu((current) => (current === control ? null : control))
+			} else if (!shouldDisableFilesAndImages) {
+				onSelectFilesAndImages()
+			}
+		}
+		useEffect(() => {
+			if (showNavbar) {
+				return
+			}
+			return UiServiceClient.subscribeToComposerControlClicked(EmptyRequest.create({}), {
+				onResponse: ({ value }) => handleTitleBarControlRef.current(value as ComposerControl),
+				onError: (error) => console.error("Error in composerControlClicked subscription:", error),
+				onComplete: () => {},
+			})
+		}, [showNavbar])
+
+		const titleBarModelName = getShortModelName(modelDisplayName)
+		useEffect(() => {
+			if (!showNavbar) {
+				UiServiceClient.setModelLabel(StringRequest.create({ value: titleBarModelName })).catch((error) =>
+					console.error("Failed to show the model in the title bar:", error),
+				)
+			}
+		}, [showNavbar, titleBarModelName])
+
+		// The Navbar is mounted in the same commit as this component, so its slot only exists after the first render.
+		const [navbarSlot, setNavbarSlot] = useState<HTMLElement | null>(null)
+		useLayoutEffect(() => {
+			setNavbarSlot(showNavbar ? document.getElementById("cline-top-controls") : null)
+		}, [showNavbar])
 
 		// Function to show error message for unsupported files for drag and drop
 		const showUnsupportedFileErrorMessage = () => {
@@ -1350,26 +1363,25 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 			)
 		}
 
-		const controlButtons = (
-			<ButtonGroup className="absolute top-0 left-0 right-0 ease-in-out w-full h-5 z-10 flex items-center">
-				{!cloudActOnly && (
-					<Tooltip>
-						<TooltipContent>Add Context</TooltipContent>
-						<TooltipTrigger>
-							<VSCodeButton
-								appearance="icon"
-								aria-label="Add Context"
-								className="p-0 m-0 flex items-center"
-								data-testid="context-button"
-								onClick={handleContextButtonClick}>
-								<ButtonContainer>
-									<AtSignIcon size={12} />
-								</ButtonContainer>
-							</VSCodeButton>
-						</TooltipTrigger>
-					</Tooltip>
-				)}
+		// MCP servers and rules/workflows/hooks/skills configure this machine, not the cloud sandbox. The VS Code title bar
+		// always offers them, so there they stay available.
+		const menus = (!cloudActOnly || !showNavbar) && (
+			<>
+				<ServersToggleModal
+					isVisible={openMenu === "servers"}
+					onVisibleChange={handleMenuVisibleChange("servers")}
+					showButton={showNavbar}
+				/>
+				<ClineRulesToggleModal
+					isVisible={openMenu === "rules"}
+					onVisibleChange={handleMenuVisibleChange("rules")}
+					showButton={showNavbar}
+				/>
+			</>
+		)
 
+		const navbarControls = (
+			<ButtonGroup className="absolute top-0 left-0 right-0 ease-in-out w-full h-5 z-10 flex items-center">
 				<Tooltip>
 					<TooltipContent>Add Files & Images</TooltipContent>
 					<TooltipTrigger>
@@ -1385,19 +1397,13 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 								}
 							}}>
 							<ButtonContainer>
-								<PlusIcon size={13} />
+								<PaperclipIcon size={13} />
 							</ButtonContainer>
 						</VSCodeButton>
 					</TooltipTrigger>
 				</Tooltip>
 
-				{/* MCP servers and rules/workflows/hooks/skills configure this machine, not the cloud sandbox. */}
-				{!cloudActOnly && (
-					<>
-						<ServersToggleModal />
-						<ClineRulesToggleModal />
-					</>
-				)}
+				{menus}
 
 				<ModelContainer>
 					<ModelButtonWrapper>
@@ -1413,7 +1419,6 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 				</ModelContainer>
 			</ButtonGroup>
 		)
-		const topControlsTarget = typeof document !== "undefined" ? document.getElementById("cline-top-controls") : null
 
 		return (
 			<div>
@@ -1626,11 +1631,7 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 						</span>
 					</div>
 				)}
-				{topControlsTarget ? (
-					createPortal(controlButtons, topControlsTarget)
-				) : (
-					<div className="flex justify-between items-center -mt-[2px] px-3 pb-2">{controlButtons}</div>
-				)}
+				{showNavbar ? navbarSlot && createPortal(navbarControls, navbarSlot) : menus}
 			</div>
 		)
 	},

@@ -265,6 +265,12 @@ service UiService {
   // Subscribe to addToInput events (when user adds content via context menu)
   rpc subscribeToAddToInput(EmptyRequest) returns (stream String);
 
+  // Subscribe to clicks on the composer controls in the VS Code title bar. The value is a ComposerControl.
+  rpc subscribeToComposerControlClicked(EmptyRequest) returns (stream String);
+
+  // Shows the selected model next to the view title, on hosts that have one. An empty value removes it.
+  rpc setModelLabel(StringRequest) returns (Empty);
+
   // Subscribe to MCP button clicked events
   rpc subscribeToMcpButtonClicked(EmptyRequest) returns (stream Empty);
 
@@ -291,7 +297,6 @@ service UiService {
 
   // Initialize webview when it launches
   rpc initializeWebview(EmptyRequest) returns (Empty);
-
 
   // Subscribe to show webview events
   rpc subscribeToShowWebview(EmptyRequest) returns (stream ShowWebviewEvent);
