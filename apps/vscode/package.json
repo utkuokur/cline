@@ -168,11 +168,6 @@
 				"icon": "$(wrench)"
 			},
 			{
-				"command": "cline.historyButtonClicked",
-				"title": "History",
-				"icon": "$(history)"
-			},
-			{
 				"command": "cline.accountButtonClicked",
 				"title": "Account",
 				"icon": "$(account)"
@@ -310,18 +305,13 @@
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.historyButtonClicked",
+					"command": "cline.accountButtonClicked",
 					"group": "navigation@7",
 					"when": "view == claude-dev.SidebarProvider"
 				},
 				{
-					"command": "cline.accountButtonClicked",
-					"group": "navigation@8",
-					"when": "view == claude-dev.SidebarProvider"
-				},
-				{
 					"command": "cline.settingsButtonClicked",
-					"group": "navigation@9",
+					"group": "navigation@8",
 					"when": "view == claude-dev.SidebarProvider"
 				}
 			],

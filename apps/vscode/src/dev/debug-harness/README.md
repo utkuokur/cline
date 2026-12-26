@@ -204,18 +204,14 @@ use VSCode commands via the command palette. These are registered in
 | Command | What it opens |
 |---------|--------------|
 | `cline.accountButtonClicked` | Account / sign-in view |
-| `cline.historyButtonClicked` | Task history view |
 | `cline.settingsButtonClicked` | Settings view |
 | `cline.mcpButtonClicked` | MCP servers view |
-| `cline.plusButtonClicked` | New task (chat view) |
+| `cline.plusButtonClicked` | New task (main page with the list of all chats) |
 | `cline.worktreesButtonClicked` | Worktrees view |
 
 ```bash
 # Navigate to account view
 curl localhost:19229/api -d '{"method":"ui.command_palette","params":{"command":"cline.accountButtonClicked"}}'
-
-# Navigate to history view
-curl localhost:19229/api -d '{"method":"ui.command_palette","params":{"command":"cline.historyButtonClicked"}}'
 
 # Navigate to settings view
 curl localhost:19229/api -d '{"method":"ui.command_palette","params":{"command":"cline.settingsButtonClicked"}}'

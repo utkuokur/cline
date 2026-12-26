@@ -2,7 +2,6 @@ import { formatRepoLabel } from "@shared/cloud/cloud-sessions"
 import { HistoryItem } from "@shared/HistoryItem"
 import { StringRequest } from "@shared/proto/cline/common"
 import type { TaskItem } from "@shared/proto/cline/task"
-import { VSCodeCheckbox } from "@vscode/webview-ui-toolkit/react"
 import {
 	ArrowDownIcon,
 	ArrowLeftIcon,
@@ -26,13 +25,10 @@ import { formatLargeNumber, formatSize } from "@/utils/format"
 
 type HistoryViewItemProps = {
 	item: HistoryItem | TaskItem
-	index: number
-	selectedItems: string[]
 	pendingFavoriteToggles: Record<string, boolean>
 	handleDeleteHistoryItem: (id: string) => void
 	handleTaskTitleUpdate: (taskId: string, title: string) => void
 	toggleFavorite: (id: string, isCurrentlyFavorited: boolean) => void
-	handleHistorySelect: (itemId: string, checked: boolean) => void
 }
 
 const HistoryViewItem = ({
@@ -41,8 +37,6 @@ const HistoryViewItem = ({
 	handleDeleteHistoryItem,
 	handleTaskTitleUpdate,
 	toggleFavorite,
-	handleHistorySelect,
-	selectedItems,
 }: HistoryViewItemProps) => {
 	const [expanded, setExpanded] = useState(false)
 	const { showCost } = useExtensionState()
@@ -88,20 +82,9 @@ const HistoryViewItem = ({
 	}, [])
 
 	return (
-		<div className="history-item cursor-pointer flex group mb-1 hover:bg-list-hover border-b border-accent/10" key={item.id}>
-			<VSCodeCheckbox
-				checked={selectedItems.includes(item.id)}
-				className="pl-3 pr-1 py-auto self-start mt-3"
-				onClick={(e) => {
-					e.preventDefault()
-					e.stopPropagation()
-					const checked = (e.target as HTMLInputElement).checked
-					handleHistorySelect(item.id, checked)
-				}}
-			/>
-
+		<div className="history-item cursor-pointer flex group hover:bg-list-hover border-b border-accent/10">
 			<div
-				className="flex flex-col gap-2 py-2 pl-2 pr-3 relative flex-grow min-w-0"
+				className="flex flex-col gap-2 py-2 px-3 relative flex-grow min-w-0"
 				onClick={(e) => {
 					e.stopPropagation()
 					handleShowTaskWithId(item.id)

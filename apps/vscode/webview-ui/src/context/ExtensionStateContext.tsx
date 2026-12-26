@@ -61,7 +61,6 @@ export interface ExtensionStateContextType extends ExtensionState {
 	providerModelsByProvider: Partial<Record<ProviderId, ProviderModelsState>>
 	latestModelRequestIdByProvider: Partial<Record<ProviderId, string>>
 	mcpServers: McpServer[]
-	totalTasksSize: number | null
 	lastDismissedCliBannerVersion: number
 	dismissedBanners?: Array<{ bannerId: string; dismissedAt: number }>
 
@@ -74,7 +73,6 @@ export interface ExtensionStateContextType extends ExtensionState {
 	showSettings: boolean
 	settingsNavigationRequest?: SettingsNavigationRequest
 	settingsInitialModelTab?: "recommended" | "free"
-	showHistory: boolean
 	showAccount: boolean
 	showWorktrees: boolean
 	showAnnouncement: boolean
@@ -99,7 +97,6 @@ export interface ExtensionStateContextType extends ExtensionState {
 	setLocalSkillsToggles: (toggles: Record<string, boolean>) => void
 	setRemoteRulesToggles: (toggles: Record<string, boolean>) => void
 	setRemoteWorkflowToggles: (toggles: Record<string, boolean>) => void
-	setTotalTasksSize: (value: number | null) => void
 	setExpandTaskHeader: (value: boolean) => void
 	setShowWelcome: (value: boolean) => void
 	startProviderModelsRequest: (providerId: ProviderId, requestId: string) => void
@@ -124,14 +121,12 @@ export interface ExtensionStateContextType extends ExtensionState {
 		targetSection?: SettingsNavigationTarget
 		initialModelTab?: "recommended" | "free"
 	}) => void
-	navigateToHistory: () => void
 	navigateToAccount: () => void
 	navigateToWorktrees: () => void
 	navigateToChat: () => void
 
 	// Hide functions
 	hideSettings: () => void
-	hideHistory: () => void
 	hideAccount: () => void
 	hideWorktrees: () => void
 	hideAnnouncement: () => void
@@ -153,7 +148,6 @@ export const ExtensionStateContextProvider: React.FC<{
 	const [showSettings, setShowSettings] = useState(false)
 	const [settingsNavigationRequest, setSettingsNavigationRequest] = useState<SettingsNavigationRequest | undefined>(undefined)
 	const [settingsInitialModelTab, setSettingsInitialModelTab] = useState<"recommended" | "free" | undefined>(undefined)
-	const [showHistory, setShowHistory] = useState(false)
 	const [showAccount, setShowAccount] = useState(false)
 	const [showWorktrees, setShowWorktrees] = useState(false)
 	const [showAnnouncement, setShowAnnouncement] = useState(false)
@@ -173,7 +167,6 @@ export const ExtensionStateContextProvider: React.FC<{
 		setSettingsNavigationRequest(undefined)
 		setSettingsInitialModelTab(undefined)
 	}, [])
-	const hideHistory = useCallback(() => setShowHistory(false), [setShowHistory])
 	const hideAccount = useCallback(() => setShowAccount(false), [setShowAccount])
 	const hideWorktrees = useCallback(() => setShowWorktrees(false), [setShowWorktrees])
 	const hideAnnouncement = useCallback(() => setShowAnnouncement(false), [setShowAnnouncement])
@@ -182,7 +175,6 @@ export const ExtensionStateContextProvider: React.FC<{
 	const navigateToMcp = useCallback(
 		(tab?: McpViewTab) => {
 			setShowSettings(false)
-			setShowHistory(false)
 			setShowAccount(false)
 			setShowWorktrees(false)
 			closeMcpView()
@@ -191,13 +183,12 @@ export const ExtensionStateContextProvider: React.FC<{
 			}
 			setShowMarketplace(true)
 		},
-		[closeMcpView, setMcpTab, setShowSettings, setShowHistory, setShowAccount, setShowWorktrees],
+		[closeMcpView, setMcpTab, setShowSettings, setShowAccount, setShowWorktrees],
 	)
 
 	const navigateToMarketplace = useCallback(() => {
 		setShowSettings(false)
 		closeMcpView()
-		setShowHistory(false)
 		setShowAccount(false)
 		setShowWorktrees(false)
 		setShowMarketplace(true)
@@ -206,7 +197,6 @@ export const ExtensionStateContextProvider: React.FC<{
 	const navigateToSettings = useCallback(
 		(targetSection?: SettingsNavigationTarget) => {
 			closeMarketplaceView()
-			setShowHistory(false)
 			closeMcpView()
 			setShowAccount(false)
 			setShowWorktrees(false)
@@ -220,7 +210,6 @@ export const ExtensionStateContextProvider: React.FC<{
 	const navigateToSettingsModelPicker = useCallback(
 		(opts: { targetSection?: SettingsNavigationTarget; initialModelTab?: "recommended" | "free" }) => {
 			closeMarketplaceView()
-			setShowHistory(false)
 			closeMcpView()
 			setShowAccount(false)
 			setShowWorktrees(false)
@@ -231,41 +220,29 @@ export const ExtensionStateContextProvider: React.FC<{
 		[closeMarketplaceView, closeMcpView],
 	)
 
-	const navigateToHistory = useCallback(() => {
-		closeMarketplaceView()
-		setShowSettings(false)
-		closeMcpView()
-		setShowAccount(false)
-		setShowWorktrees(false)
-		setShowHistory(true)
-	}, [closeMarketplaceView, setShowSettings, closeMcpView, setShowAccount, setShowWorktrees, setShowHistory])
-
 	const navigateToAccount = useCallback(() => {
 		closeMarketplaceView()
 		setShowSettings(false)
 		closeMcpView()
-		setShowHistory(false)
 		setShowWorktrees(false)
 		setShowAccount(true)
-	}, [closeMarketplaceView, setShowSettings, closeMcpView, setShowHistory, setShowWorktrees, setShowAccount])
+	}, [closeMarketplaceView, setShowSettings, closeMcpView, setShowWorktrees, setShowAccount])
 
 	const navigateToWorktrees = useCallback(() => {
 		closeMarketplaceView()
 		setShowSettings(false)
 		closeMcpView()
-		setShowHistory(false)
 		setShowAccount(false)
 		setShowWorktrees(true)
-	}, [closeMarketplaceView, setShowSettings, closeMcpView, setShowHistory, setShowAccount, setShowWorktrees])
+	}, [closeMarketplaceView, setShowSettings, closeMcpView, setShowAccount, setShowWorktrees])
 
 	const navigateToChat = useCallback(() => {
 		closeMarketplaceView()
 		setShowSettings(false)
 		closeMcpView()
-		setShowHistory(false)
 		setShowAccount(false)
 		setShowWorktrees(false)
-	}, [closeMarketplaceView, setShowSettings, closeMcpView, setShowHistory, setShowAccount, setShowWorktrees])
+	}, [closeMarketplaceView, setShowSettings, closeMcpView, setShowAccount, setShowWorktrees])
 
 	const [state, setState] = useState<ExtensionState>({
 		version: "",
@@ -338,7 +315,6 @@ export const ExtensionStateContextProvider: React.FC<{
 	})
 	const [vercelAiGatewayModels, setVercelAiGatewayModels] = useState<Record<string, ModelInfo>>({})
 	const [hicapModels, setHicapModels] = useState<Record<string, ModelInfo>>({})
-	const [totalTasksSize, setTotalTasksSize] = useState<number | null>(null)
 	const [availableTerminalProfiles, setAvailableTerminalProfiles] = useState<TerminalProfile[]>([])
 
 	const [requestyModels, setRequestyModels] = useState<Record<string, ModelInfo>>({
@@ -415,7 +391,6 @@ export const ExtensionStateContextProvider: React.FC<{
 
 	const marketplaceButtonUnsubscribeRef = useRef<(() => void) | null>(null)
 	const mcpButtonUnsubscribeRef = useRef<(() => void) | null>(null)
-	const historyButtonClickedSubscriptionRef = useRef<(() => void) | null>(null)
 	const chatButtonUnsubscribeRef = useRef<(() => void) | null>(null)
 	const accountButtonClickedSubscriptionRef = useRef<(() => void) | null>(null)
 	const settingsButtonClickedSubscriptionRef = useRef<(() => void) | null>(null)
@@ -522,24 +497,6 @@ export const ExtensionStateContextProvider: React.FC<{
 				console.log("marketplaceButtonClicked subscription completed")
 			},
 		})
-
-		// Set up history button clicked subscription with webview type
-		historyButtonClickedSubscriptionRef.current = UiServiceClient.subscribeToHistoryButtonClicked(
-			{},
-			{
-				onResponse: () => {
-					// When history button is clicked, navigate to history view
-					console.log("[DEBUG] Received history button clicked event from gRPC stream")
-					navigateToHistory()
-				},
-				onError: (error: any) => {
-					console.error("Error in history button clicked subscription:", error)
-				},
-				onComplete: () => {
-					console.log("History button clicked subscription completed")
-				},
-			},
-		)
 
 		// Subscribe to chat button clicked events with webview type
 		chatButtonUnsubscribeRef.current = UiServiceClient.subscribeToChatButtonClicked(
@@ -687,10 +644,6 @@ export const ExtensionStateContextProvider: React.FC<{
 				marketplaceButtonUnsubscribeRef.current()
 				marketplaceButtonUnsubscribeRef.current = null
 			}
-			if (historyButtonClickedSubscriptionRef.current) {
-				historyButtonClickedSubscriptionRef.current()
-				historyButtonClickedSubscriptionRef.current = null
-			}
 			if (chatButtonUnsubscribeRef.current) {
 				chatButtonUnsubscribeRef.current()
 				chatButtonUnsubscribeRef.current = null
@@ -793,7 +746,6 @@ export const ExtensionStateContextProvider: React.FC<{
 		providerModelsByProvider,
 		latestModelRequestIdByProvider,
 		mcpServers,
-		totalTasksSize,
 		availableTerminalProfiles,
 		showMarketplace,
 		showMcp,
@@ -801,7 +753,6 @@ export const ExtensionStateContextProvider: React.FC<{
 		showSettings,
 		settingsNavigationRequest,
 		settingsInitialModelTab,
-		showHistory,
 		showAccount,
 		showWorktrees,
 		showAnnouncement,
@@ -821,14 +772,12 @@ export const ExtensionStateContextProvider: React.FC<{
 		navigateToMcp,
 		navigateToSettings,
 		navigateToSettingsModelPicker,
-		navigateToHistory,
 		navigateToAccount,
 		navigateToWorktrees,
 		navigateToChat,
 
 		// Hide functions
 		hideSettings,
-		hideHistory,
 		hideAccount,
 		hideWorktrees,
 		hideAnnouncement,
@@ -906,7 +855,6 @@ export const ExtensionStateContextProvider: React.FC<{
 				remoteWorkflowToggles: toggles,
 			})),
 		setMcpTab,
-		setTotalTasksSize,
 		refreshOpenRouterModels,
 		refreshVercelAiGatewayModels,
 		refreshHicapModels,

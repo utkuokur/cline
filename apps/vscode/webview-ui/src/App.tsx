@@ -2,7 +2,6 @@ import type { Boolean, EmptyRequest } from "@shared/proto/cline/common"
 import { useCallback, useEffect } from "react"
 import AccountView from "./components/account/AccountView"
 import ChatView from "./components/chat/ChatView"
-import HistoryView from "./components/history/HistoryView"
 import MarketplaceView from "./components/marketplace/MarketplaceView"
 import McpView from "./components/mcp/configuration/McpConfigurationView"
 import { openClinePassSubscriptionIfPending } from "./components/onboarding/clinePassSubscribe"
@@ -28,16 +27,13 @@ const AppContent = () => {
 		mcpTab,
 		showSettings,
 		settingsNavigationRequest,
-		showHistory,
 		showAccount,
 		showWorktrees,
 		showAnnouncement,
 		setShowAnnouncement,
 		setShouldShowAnnouncement,
 		closeMcpView,
-		navigateToHistory,
 		hideSettings,
-		hideHistory,
 		hideAccount,
 		hideWorktrees,
 		closeMarketplaceView,
@@ -97,7 +93,6 @@ const AppContent = () => {
 				</div>
 			)}
 			{showSettings && <SettingsView navigationRequest={settingsNavigationRequest} onDone={hideSettings} />}
-			{showHistory && <HistoryView onDone={hideHistory} />}
 			{showMarketplace && <MarketplaceView initialType={mcpTab ? "mcp" : undefined} onDone={closeMarketplaceView} />}
 			{showMcp && <McpView initialTab={mcpTab} onDone={closeMcpView} />}
 			{showAccount && (
@@ -112,9 +107,8 @@ const AppContent = () => {
 			{/* Do not conditionally load ChatView, it's expensive and there's state we don't want to lose (user input, disableInput, askResponse promise, etc.) */}
 			<ChatView
 				hideAnnouncement={hideAnnouncement}
-				isHidden={showSettings || showHistory || showMarketplace || showMcp || showAccount || showWorktrees}
+				isHidden={showSettings || showMarketplace || showMcp || showAccount || showWorktrees}
 				showAnnouncement={showAnnouncement}
-				showHistoryView={navigateToHistory}
 			/>
 		</div>
 	)

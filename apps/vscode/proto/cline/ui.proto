@@ -277,9 +277,6 @@ service UiService {
   // Subscribe to customize button clicked events
   rpc subscribeToMarketplaceButtonClicked(EmptyRequest) returns (stream Empty);
 
-  // Subscribe to history button click events
-  rpc subscribeToHistoryButtonClicked(EmptyRequest) returns (stream Empty);
-
   // Subscribe to chat button clicked events (when the chat button is clicked in VSCode)
   rpc subscribeToChatButtonClicked(EmptyRequest) returns (stream Empty);
 

@@ -19,12 +19,7 @@ const MockApp = () => {
 			{showWelcome ? (
 				<OnboardingView />
 			) : (
-				<ChatView
-					hideAnnouncement={() => {}}
-					isHidden={false}
-					showAnnouncement={showAnnouncement}
-					showHistoryView={() => {}}
-				/>
+				<ChatView hideAnnouncement={() => {}} isHidden={false} showAnnouncement={showAnnouncement} />
 			)}
 		</HeroUIProvider>
 	)

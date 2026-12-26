@@ -57,16 +57,13 @@ export const InExpandedTaskHeader: Story = header("Navigation component", true)
 export const InHistory: Story = {
 	render: () => (
 		<div>
-			{[historyItem("task-2", "Navigation component"), historyItem("task-3")].map((item, index) => (
+			{[historyItem("task-2", "Navigation component"), historyItem("task-3")].map((item) => (
 				<HistoryViewItem
 					handleDeleteHistoryItem={() => {}}
-					handleHistorySelect={() => {}}
 					handleTaskTitleUpdate={() => {}}
-					index={index}
 					item={item}
 					key={item.id}
 					pendingFavoriteToggles={{}}
-					selectedItems={[]}
 					toggleFavorite={() => {}}
 				/>
 			))}

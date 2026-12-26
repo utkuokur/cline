@@ -118,7 +118,7 @@ export function registerTaskCommands(controller: Controller): vscode.Disposable[
 						// Create UI messages file with realistic message sequence
 						await fs.writeFile(path.join(taskDir, "ui_messages.json"), JSON.stringify(messages, null, 2))
 
-						// Create history item to be shown in the HistoryView
+						// Create history item to be shown in the history list
 						const historyItem: HistoryItem = {
 							id: taskId,
 							ts: timestamp,

@@ -1,11 +1,11 @@
-import { HistoryIcon, PuzzleIcon, SettingsIcon, UserCircleIcon } from "lucide-react"
+import { PuzzleIcon, SettingsIcon, UserCircleIcon } from "lucide-react"
 import { useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useExtensionState } from "../../context/ExtensionStateContext"
 
 export const Navbar = () => {
-	const { navigateToHistory, navigateToSettings, navigateToAccount, navigateToMarketplace } = useExtensionState()
+	const { navigateToSettings, navigateToAccount, navigateToMarketplace } = useExtensionState()
 
 	const SETTINGS_TABS = useMemo(
 		() => [
@@ -15,13 +15,6 @@ export const Navbar = () => {
 				tooltip: "Customize",
 				icon: PuzzleIcon,
 				navigate: navigateToMarketplace,
-			},
-			{
-				id: "history",
-				name: "History",
-				tooltip: "History",
-				icon: HistoryIcon,
-				navigate: navigateToHistory,
 			},
 			{
 				id: "account",
@@ -38,7 +31,7 @@ export const Navbar = () => {
 				navigate: navigateToSettings,
 			},
 		],
-		[navigateToAccount, navigateToHistory, navigateToMarketplace, navigateToSettings],
+		[navigateToAccount, navigateToMarketplace, navigateToSettings],
 	)
 
 	return (

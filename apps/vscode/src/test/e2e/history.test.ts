@@ -83,16 +83,7 @@ e2e("History - hides cost estimates for subscription-billed tasks", async ({ app
 	const sidebar = await helper.getSidebar(page)
 	await helper.signin(sidebar)
 
-	// Recent-task chips in the empty chat view (HistoryPreview)
-	await expect(sidebar.getByText("Recent")).toBeVisible()
-	await expect(sidebar.getByText("Subscription billed e2e task")).toBeVisible()
-	await expect(sidebar.getByText("Usage billed e2e task")).toBeVisible()
-	await expect(sidebar.getByText("$0.13")).toBeVisible()
-	await expect(sidebar.getByText("$0.42")).not.toBeVisible()
-
-	// Full history page (HistoryView) — scope to the virtualized list, since
-	// the HistoryPreview beneath still holds matching task titles.
-	await sidebar.getByRole("button", { name: "View all history" }).click()
+	// The main page lists all chats
 	const historyList = sidebar.getByTestId("virtuoso-item-list")
 	await expect(historyList.getByText("Subscription billed e2e task")).toBeVisible()
 	await expect(historyList.getByText("Usage billed e2e task")).toBeVisible()

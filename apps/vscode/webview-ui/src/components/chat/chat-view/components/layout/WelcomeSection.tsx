@@ -10,7 +10,7 @@ import RunningCloudTasks from "@/components/cloud/RunningCloudTasks"
 import { TaskTargetPanel } from "@/components/cloud/TaskTargetPanel"
 import BannerCarousel, { BannerData } from "@/components/common/BannerCarousel"
 import WhatsNewModal from "@/components/common/WhatsNewModal"
-import HistoryPreview from "@/components/history/HistoryPreview"
+import HistoryView from "@/components/history/HistoryView"
 import { useApiConfigurationHandlers } from "@/components/settings/utils/useApiConfigurationHandlers"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -21,6 +21,7 @@ import { useClineAuth } from "@/context/ClineAuthContext"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { useClinePassPromo } from "@/hooks/useClinePassPromo"
 import { useClineProviderCapabilities } from "@/hooks/useClineProviderCapabilities"
+import { cn } from "@/lib/utils"
 import { AccountServiceClient, StateServiceClient, UiServiceClient, WorktreeServiceClient } from "@/services/grpc-client"
 import { convertBannerData } from "@/utils/bannerUtils"
 import { getCurrentPlatform } from "@/utils/platformUtils"
@@ -42,19 +43,20 @@ export function pushesClineProvider(banner: BannerCardData): boolean {
 
 /**
  * Welcome section shown when there's no active task
- * Includes info banner, announcements, home header, and history preview
+ * Includes info banner, announcements, home header, and the list of all chats
  */
 export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
 	isVisible,
 	showAnnouncement,
 	hideAnnouncement,
-	showHistoryView,
 	version,
 	taskHistory,
 	shouldShowQuickWins,
 }) => {
 	const { lastDismissedInfoBannerVersion, lastDismissedCliBannerVersion, lastDismissedModelBannerVersion, dismissedBanners } =
 		useExtensionState()
+
+	const [scrollParent, setScrollParent] = useState<HTMLElement | null>(null)
 
 	// Track if we've shown the "What's New" modal this session
 	const [hasShownWhatsNewModal, setHasShownWhatsNewModal] = useState(false)
@@ -350,13 +352,15 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
 				version={version}
 				welcomeBanners={visibleWelcomeBanners}
 			/>
-			<div className="overflow-y-auto flex flex-col pb-2.5">
+			<div
+				className={cn("overflow-y-auto flex flex-col pb-2.5", { "flex-1": taskHistory.length > 0 })}
+				ref={setScrollParent}>
 				<HomeHeader shouldShowQuickWins={shouldShowQuickWins} />
 				{!showWhatsNewModal && (
 					<>
 						<BannerCarousel banners={activeBanners} />
 						{cloudSessionsEnabled && <RunningCloudTasks />}
-						{!shouldShowQuickWins && taskHistory.length > 0 && <HistoryPreview showHistoryView={showHistoryView} />}
+						{taskHistory.length > 0 && scrollParent && <HistoryView scrollParent={scrollParent} />}
 						{/* Quick launch worktree button */}
 						{isGitRepo && worktreesEnabled?.featureFlag && worktreesEnabled?.user && (
 							<div className="flex flex-col items-center gap-3 mt-2 mb-4 px-5">

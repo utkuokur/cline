@@ -1,30 +1,22 @@
-import { EmptyRequest, StringArrayRequest } from "@shared/proto/cline/common"
-import { GetTaskHistoryRequest, TaskFavoriteRequest, type TaskItem } from "@shared/proto/cline/task"
+import { StringArrayRequest } from "@shared/proto/cline/common"
+import { GetTaskHistoryRequest, TaskFavoriteRequest, TaskItem } from "@shared/proto/cline/task"
 import { VSCodeTextField } from "@vscode/webview-ui-toolkit/react"
 import Fuse, { FuseResult } from "fuse.js"
 import { FunnelIcon } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { GroupedVirtuoso } from "react-virtuoso"
-import { Button } from "@/components/ui/button"
+import { Virtuoso } from "react-virtuoso"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import { useResolvedCloudStatuses } from "@/hooks/useResolvedCloudStatuses"
 import { TaskServiceClient } from "@/services/grpc-client"
-import { formatSize } from "@/utils/format"
-import ViewHeader from "../common/ViewHeader"
 import HistoryViewItem from "./HistoryViewItem"
 
 type HistoryViewProps = {
-	onDone: () => void
+	/** The list scrolls together with the page around it. */
+	scrollParent: HTMLElement
 }
 
 type SortOption = "newest" | "oldest" | "mostExpensive" | "mostTokens" | "mostRelevant"
-
-const isToday = (timestamp: number): boolean => {
-	const date = new Date(timestamp)
-	const today = new Date()
-	return today.toDateString() === date.toDateString()
-}
 
 const HISTORY_FILTERS = {
 	newest: "Newest",
@@ -39,14 +31,11 @@ const HISTORY_FILTERS = {
 
 const HISTORY_PAGE_SIZE = 50
 
-const HistoryView = ({ onDone }: HistoryViewProps) => {
-	const extensionStateContext = useExtensionState()
-	const { taskHistory, environment, cloudSessionsEnabled } = extensionStateContext
+const HistoryView = ({ scrollParent }: HistoryViewProps) => {
+	const { taskHistory, cloudSessionsEnabled } = useExtensionState()
 	const [searchQuery, setSearchQuery] = useState("")
 	const [sortOption, setSortOption] = useState<SortOption>("newest")
 	const [lastNonRelevantSort, setLastNonRelevantSort] = useState<SortOption | null>("newest")
-	const [deleteAllDisabled, setDeleteAllDisabled] = useState(false)
-	const [selectedItems, setSelectedItems] = useState<string[]>([])
 	const [showFavoritesOnly, setShowFavoritesOnly] = useState(false)
 	const [showCurrentWorkspaceOnly, setShowCurrentWorkspaceOnly] = useState(false)
 	const [showCloudOnly, setShowCloudOnly] = useState(false)
@@ -54,8 +43,10 @@ const HistoryView = ({ onDone }: HistoryViewProps) => {
 	// Keep track of pending favorite toggle operations
 	const [pendingFavoriteToggles, setPendingFavoriteToggles] = useState<Record<string, boolean>>({})
 
-	// Load filtered task history with gRPC
-	const [tasks, setTasks] = useState<TaskItem[]>([])
+	// Load filtered task history with gRPC. The extension state already holds the newest chats: show them until then.
+	const [tasks, setTasks] = useState<TaskItem[]>(() =>
+		taskHistory.slice(0, HISTORY_PAGE_SIZE).map((item) => TaskItem.fromJSON(item)),
+	)
 	const resolvedCloudStatuses = useResolvedCloudStatuses(tasks)
 	const tasksWithResolvedCloudStatuses = useMemo(
 		() =>
@@ -70,7 +61,6 @@ const HistoryView = ({ onDone }: HistoryViewProps) => {
 	const [isLoadingHistory, setIsLoadingHistory] = useState(false)
 	const isLoadingHistoryRef = useRef(false)
 	const historyRequestIdRef = useRef(0)
-	const hasRequestedTotalTasksSizeRef = useRef(false)
 
 	// Load and refresh task history
 	const loadTaskHistory = useCallback(
@@ -134,13 +124,19 @@ const HistoryView = ({ onDone }: HistoryViewProps) => {
 		loadTaskHistory(nextHistoryOffset)
 	}, [hasMoreTasks, isLoadingHistory, loadTaskHistory, nextHistoryOffset])
 
-	// Load when filters change
+	// Load when filters change, and again when a chat was added, renamed, starred or deleted elsewhere
+	const historyVersion = taskHistory.map((item) => [item.id, item.ts, item.customTitle, item.isFavorited].join()).join("\n")
 	useEffect(() => {
-		setTasks([])
-		setHasMoreTasks(false)
-		setNextHistoryOffset(0)
 		loadTaskHistory(0)
-	}, [loadTaskHistory, showFavoritesOnly, showCurrentWorkspaceOnly, showCloudOnly])
+	}, [loadTaskHistory, historyVersion])
+
+	// Searches and filters are applied to one page at a time, so go through all pages: the first may have no match.
+	const isFiltering = !!searchQuery || showFavoritesOnly || showCurrentWorkspaceOnly
+	useEffect(() => {
+		if (isFiltering) {
+			loadMoreTaskHistory()
+		}
+	}, [isFiltering, loadMoreTaskHistory])
 
 	const handleTaskTitleUpdate = useCallback((taskId: string, title: string) => {
 		setTasks((currentTasks) => currentTasks.map((task) => (task.id === taskId ? { ...task, customTitle: title } : task)))
@@ -191,35 +187,6 @@ const HistoryView = ({ onDone }: HistoryViewProps) => {
 		[showFavoritesOnly, showCurrentWorkspaceOnly, loadTaskHistory],
 	)
 
-	const { totalTasksSize, setTotalTasksSize } = extensionStateContext
-
-	const fetchTotalTasksSize = useCallback(async () => {
-		try {
-			const startedAt = performance.now()
-			const response = await TaskServiceClient.getTotalTasksSize(EmptyRequest.create({}))
-			console.log(`[HistoryPerf] getTotalTasksSize took ${Math.round(performance.now() - startedAt)}ms`)
-			if (response && typeof response.value === "number") {
-				setTotalTasksSize?.(response.value || 0)
-			}
-		} catch (error) {
-			console.error("Error getting total tasks size:", error)
-		}
-	}, [setTotalTasksSize])
-
-	// Defer the expensive recursive task/checkpoint size scan until after the first
-	// history page loads, so it does not compete with the initial history request.
-	useEffect(() => {
-		if (hasRequestedTotalTasksSizeRef.current || isLoadingHistory || nextHistoryOffset === 0 || totalTasksSize !== null) {
-			return
-		}
-
-		hasRequestedTotalTasksSizeRef.current = true
-		const timeout = window.setTimeout(() => {
-			void fetchTotalTasksSize()
-		}, 750)
-		return () => window.clearTimeout(timeout)
-	}, [fetchTotalTasksSize, isLoadingHistory, nextHistoryOffset, totalTasksSize])
-
 	useEffect(() => {
 		if (searchQuery && sortOption !== "mostRelevant" && !lastNonRelevantSort) {
 			setLastNonRelevantSort(sortOption)
@@ -230,53 +197,14 @@ const HistoryView = ({ onDone }: HistoryViewProps) => {
 		}
 	}, [searchQuery, sortOption, lastNonRelevantSort])
 
-	const handleHistorySelect = useCallback((itemId: string, checked: boolean) => {
-		setSelectedItems((prev) => {
-			if (checked) {
-				return [...prev, itemId]
-			}
-			return prev.filter((id) => id !== itemId)
-		})
-	}, [])
-
 	const handleDeleteHistoryItem = useCallback(
 		(id: string) => {
 			TaskServiceClient.deleteTasksWithIds(StringArrayRequest.create({ value: [id] }))
-				.then(async () => {
-					await loadTaskHistory(0)
-					await fetchTotalTasksSize()
-				})
+				.then(() => loadTaskHistory(0))
 				.catch((error) => console.error("Error deleting task:", error))
 		},
-		[fetchTotalTasksSize, loadTaskHistory],
+		[loadTaskHistory],
 	)
-
-	const handleDeleteSelectedHistoryItems = useCallback(
-		(ids: string[]) => {
-			if (ids.length > 0) {
-				TaskServiceClient.deleteTasksWithIds(StringArrayRequest.create({ value: ids }))
-					.then(async () => {
-						await loadTaskHistory(0)
-						setSelectedItems([])
-						await fetchTotalTasksSize()
-					})
-					.catch((error) => console.error("Error deleting tasks:", error))
-			}
-		},
-		[fetchTotalTasksSize, loadTaskHistory],
-	)
-
-	const handleDeleteAllHistory = useCallback(() => {
-		setDeleteAllDisabled(true)
-		TaskServiceClient.deleteAllTaskHistory(EmptyRequest.create({}))
-			.then(async () => {
-				await loadTaskHistory(0)
-				setSelectedItems([])
-				await fetchTotalTasksSize()
-			})
-			.catch((error) => console.error("Error deleting task history:", error))
-			.finally(() => setDeleteAllDisabled(false))
-	}, [fetchTotalTasksSize, loadTaskHistory])
 
 	const fuse = useMemo(() => {
 		return new Fuse(tasksWithResolvedCloudStatuses, {
@@ -329,72 +257,10 @@ const HistoryView = ({ onDone }: HistoryViewProps) => {
 		return results
 	}, [tasks, searchQuery, fuse, sortOption])
 
-	// Group tasks into "Today" and "Older" (only for date-based sorts)
-	const { groupedTasks, groupCounts, groupLabels } = useMemo(() => {
-		const isDateSort = sortOption === "newest" || sortOption === "oldest"
-
-		if (!isDateSort) {
-			// No grouping for non-date sorts
-			return {
-				groupedTasks: taskHistorySearchResults,
-				groupCounts: [taskHistorySearchResults.length],
-				groupLabels: [] as string[],
-			}
-		}
-
-		const todayTasks: any[] = []
-		const olderTasks: any[] = []
-
-		taskHistorySearchResults.forEach((task) => {
-			if (isToday(task.ts)) {
-				todayTasks.push(task)
-			} else {
-				olderTasks.push(task)
-			}
-		})
-
-		const groups: { tasks: any[]; label: string }[] = []
-		if (todayTasks.length > 0) {
-			groups.push({ tasks: todayTasks, label: "Today" })
-		}
-		if (olderTasks.length > 0) {
-			groups.push({ tasks: olderTasks, label: "Older" })
-		}
-
-		return {
-			groupedTasks: groups.flatMap((g) => g.tasks),
-			groupCounts: groups.map((g) => g.tasks.length),
-			groupLabels: groups.map((g) => g.label),
-		}
-	}, [taskHistorySearchResults, sortOption])
-
-	// Calculate total size of selected items
-	const selectedItemsSize = useMemo(() => {
-		if (selectedItems.length === 0) {
-			return 0
-		}
-
-		return tasks.filter((item) => selectedItems.includes(item.id)).reduce((total, item) => total + (item.size || 0), 0)
-	}, [selectedItems, tasks])
-
-	const handleBatchHistorySelect = useCallback(
-		(selectAll: boolean) => {
-			if (selectAll) {
-				setSelectedItems(taskHistorySearchResults.map((item) => item.id))
-			} else {
-				setSelectedItems([])
-			}
-		},
-		[taskHistorySearchResults],
-	)
-
 	return (
-		<div className="fixed overflow-hidden inset-0 flex flex-col w-full">
-			{/* HEADER */}
-			<ViewHeader environment={environment} onDone={onDone} title="History" />
-
+		<div className="shrink-0 w-full">
 			{/* FILTERS */}
-			<div className="flex flex-col gap-3 px-3">
+			<div className="sticky top-0 z-10 flex flex-col gap-3 px-3 pb-2 bg-sidebar-background">
 				{/* REPLACE VSCODE RADIO GROUP */}
 				<div className="flex justify-between items-center">
 					{/* SEARCH BOX */}
@@ -501,74 +367,32 @@ const HistoryView = ({ onDone }: HistoryViewProps) => {
 			</div>
 
 			{/* HISTORY ITEMS */}
-			<div className="flex-grow overflow-y-auto m-0 w-full py-2">
-				<GroupedVirtuoso
-					className="flex-grow overflow-y-scroll"
-					components={{
-						Footer: () =>
-							hasMoreTasks ? (
-								<div className="px-4 py-3 text-center text-xs text-description">
-									{isLoadingHistory ? "Loading..." : ""}
-								</div>
-							) : null,
-					}}
-					endReached={loadMoreTaskHistory}
-					groupContent={(index) => (
-						<div className="px-4 py-2 text-xs font-bold uppercase tracking-wide sticky top-0 z-10 text-description bg-sidebar-background border-b-border-panel">
-							{groupLabels[index]}
-						</div>
-					)}
-					groupCounts={groupCounts}
-					itemContent={(index) => {
-						const item = groupedTasks[index]
-						return (
-							<HistoryViewItem
-								handleDeleteHistoryItem={handleDeleteHistoryItem}
-								handleHistorySelect={handleHistorySelect}
-								handleTaskTitleUpdate={handleTaskTitleUpdate}
-								index={index}
-								item={item}
-								pendingFavoriteToggles={pendingFavoriteToggles}
-								selectedItems={selectedItems}
-								toggleFavorite={toggleFavorite}
-							/>
-						)
-					}}
-				/>
-			</div>
-
-			{/* FOOTER */}
-			<div className="p-2.5 border-t border-t-border-panel">
-				<div className="flex gap-2.5 mb-2.5">
-					<Button className="flex-1" onClick={() => handleBatchHistorySelect(true)} variant="secondary">
-						Select All
-					</Button>
-					<Button className="flex-1" onClick={() => handleBatchHistorySelect(false)} variant="secondary">
-						Select None
-					</Button>
-				</div>
-				{selectedItems.length > 0 ? (
-					<Button
-						aria-label="Delete selected items"
-						className="w-full"
-						onClick={() => {
-							handleDeleteSelectedHistoryItems(selectedItems)
-						}}
-						variant="danger">
-						Delete {selectedItems.length > 1 ? selectedItems.length : ""} Selected
-						{selectedItemsSize > 0 ? ` (${formatSize(selectedItemsSize)})` : ""}
-					</Button>
-				) : (
-					<Button
-						aria-label="Delete all history"
-						className="w-full"
-						disabled={deleteAllDisabled || (taskHistory.length === 0 && tasks.length === 0)}
-						onClick={handleDeleteAllHistory}
-						variant="danger">
-						Delete All History{totalTasksSize !== null ? ` (${formatSize(totalTasksSize)})` : ""}
-					</Button>
+			<Virtuoso
+				components={{
+					Footer: () =>
+						hasMoreTasks ? (
+							<div className="px-4 py-3 text-center text-xs text-description">
+								{isLoadingHistory ? "Loading..." : ""}
+							</div>
+						) : null,
+				}}
+				computeItemKey={(_, item) => item.id}
+				customScrollParent={scrollParent}
+				data={taskHistorySearchResults}
+				endReached={loadMoreTaskHistory}
+				itemContent={(_, item) => (
+					// The gap is padding, because the list cannot measure margins.
+					<div className="pb-1">
+						<HistoryViewItem
+							handleDeleteHistoryItem={handleDeleteHistoryItem}
+							handleTaskTitleUpdate={handleTaskTitleUpdate}
+							item={item}
+							pendingFavoriteToggles={pendingFavoriteToggles}
+							toggleFavorite={toggleFavorite}
+						/>
+					</div>
 				)}
-			</div>
+			/>
 		</div>
 	)
 }
