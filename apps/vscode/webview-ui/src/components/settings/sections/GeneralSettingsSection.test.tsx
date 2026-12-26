@@ -93,6 +93,7 @@ describe("GeneralSettingsSection top bar buttons", () => {
 		["Show Add Context button", "showAddContextButton"],
 		["Show MCP servers button", "showMcpServersButton"],
 		["Show rules and skills button", "showRulesButton"],
+		["Show Customize button", "showCustomizeButton"],
 	])("%s turns %s off and on", (name, setting) => {
 		mocks.buttons = { [setting]: true }
 		const { rerender } = render(<GeneralSettingsSection renderSectionHeader={() => null} />)

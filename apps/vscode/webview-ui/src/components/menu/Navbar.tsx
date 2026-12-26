@@ -5,17 +5,21 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useExtensionState } from "../../context/ExtensionStateContext"
 
 export const Navbar = () => {
-	const { navigateToSettings, navigateToMarketplace } = useExtensionState()
+	const { navigateToSettings, navigateToMarketplace, showCustomizeButton } = useExtensionState()
 
 	const SETTINGS_TABS = useMemo(
 		() => [
-			{
-				id: "customize",
-				name: "Customize",
-				tooltip: "Customize",
-				icon: PuzzleIcon,
-				navigate: navigateToMarketplace,
-			},
+			...(showCustomizeButton
+				? [
+						{
+							id: "customize",
+							name: "Customize",
+							tooltip: "Customize",
+							icon: PuzzleIcon,
+							navigate: navigateToMarketplace,
+						},
+					]
+				: []),
 			{
 				id: "settings",
 				name: "Settings",
@@ -24,7 +28,7 @@ export const Navbar = () => {
 				navigate: navigateToSettings,
 			},
 		],
-		[navigateToMarketplace, navigateToSettings],
+		[navigateToMarketplace, navigateToSettings, showCustomizeButton],
 	)
 
 	return (

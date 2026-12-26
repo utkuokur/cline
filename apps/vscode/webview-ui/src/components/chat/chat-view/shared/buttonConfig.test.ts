@@ -197,6 +197,12 @@ describe("getButtonConfig", () => {
 })
 
 describe("buttonsForPhase (TurnState-driven)", () => {
+	it("offers no button for a stopped task, but lets the user write", () => {
+		const config = buttonsForPhase({ phase: "resumable", seq: 1 }, undefined)
+		expect(config.primaryText).toBeUndefined()
+		expect(config.sendingDisabled).toBe(false)
+	})
+
 	const ts = (phase: TurnState["phase"], anchorTs?: number): TurnState => ({ phase, anchorTs, seq: 1 })
 
 	it("maps phases to their button sets", () => {

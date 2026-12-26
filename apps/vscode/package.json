@@ -275,28 +275,23 @@
 					"when": "view == claude-dev.SidebarProvider && cline.showAddContextButton"
 				},
 				{
-					"command": "cline.addFilesButtonClicked",
-					"group": "navigation@2",
-					"when": "view == claude-dev.SidebarProvider"
-				},
-				{
 					"command": "cline.mcpServersMenuButtonClicked",
-					"group": "navigation@3",
+					"group": "navigation@2",
 					"when": "view == claude-dev.SidebarProvider && cline.showMcpServersButton"
 				},
 				{
 					"command": "cline.rulesMenuButtonClicked",
-					"group": "navigation@4",
+					"group": "navigation@3",
 					"when": "view == claude-dev.SidebarProvider && cline.showRulesButton"
 				},
 				{
 					"command": "cline.marketplaceButtonClicked",
-					"group": "navigation@5",
-					"when": "view == claude-dev.SidebarProvider"
+					"group": "navigation@4",
+					"when": "view == claude-dev.SidebarProvider && cline.showCustomizeButton"
 				},
 				{
 					"command": "cline.settingsButtonClicked",
-					"group": "navigation@6",
+					"group": "navigation@5",
 					"when": "view == claude-dev.SidebarProvider"
 				}
 			],

@@ -99,6 +99,7 @@ export interface ExtensionState {
 	showAddContextButton?: boolean
 	showMcpServersButton?: boolean
 	showRulesButton?: boolean
+	showCustomizeButton?: boolean
 	defaultTerminalProfile?: string
 	vscodeTerminalExecutionMode: string
 	backgroundCommandRunning?: boolean
@@ -182,7 +183,7 @@ export type TurnPhase =
 	| "awaiting_followup" // ask_question / plan_mode_respond / done-without-completion
 	| "completed" // attempt_completion done; Start New Task
 	| "error" // api_req_failed / fatal; Retry / recovery
-	| "resumable" // task cancelled / interrupted; Resume Task
+	| "resumable" // task cancelled / interrupted; the next message resumes it
 
 export interface TurnState {
 	phase: TurnPhase

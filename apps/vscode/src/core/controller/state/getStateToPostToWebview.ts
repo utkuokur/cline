@@ -64,6 +64,7 @@ export async function getStateToPostToWebview(controller: {
 	const showAddContextButton = stateManager.getGlobalStateKey("showAddContextButton")
 	const showMcpServersButton = stateManager.getGlobalStateKey("showMcpServersButton")
 	const showRulesButton = stateManager.getGlobalStateKey("showRulesButton")
+	const showCustomizeButton = stateManager.getGlobalStateKey("showCustomizeButton")
 	const vscodeTerminalExecutionMode = stateManager.getGlobalStateKey("vscodeTerminalExecutionMode")
 	const defaultTerminalProfile = stateManager.getGlobalSettingsKey("defaultTerminalProfile")
 	const isNewUser = stateManager.getGlobalStateKey("isNewUser")
@@ -159,6 +160,7 @@ export async function getStateToPostToWebview(controller: {
 		showAddContextButton,
 		showMcpServersButton,
 		showRulesButton,
+		showCustomizeButton,
 		vscodeTerminalExecutionMode,
 		defaultTerminalProfile,
 		isNewUser,

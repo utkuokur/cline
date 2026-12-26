@@ -445,6 +445,25 @@ describe("useMessageHandlers — send routing", () => {
 		})
 	})
 
+	it("resumes a stopped task when a late row follows the resume ask", async () => {
+		mockTurnState = { phase: "resumable", anchorTs: 3, seq: 5 }
+		const conversation: ClineMessage[] = [
+			{ ts: 1, type: "say", say: "task", text: "task" },
+			{ ts: 3, type: "ask", ask: "resume_task" },
+			{ ts: 4, type: "say", say: "command_output", text: "late output" },
+		]
+		const { result } = renderHook(() => useMessageHandlers(conversation, makeChatState(conversation)))
+
+		await act(async () => {
+			await result.current.handleSendMessage("please continue", [], [])
+		})
+
+		expect(askResponse).toHaveBeenCalledTimes(1)
+		expect(askResponse).toHaveBeenCalledWith(
+			expect.objectContaining({ responseType: "yesButtonClicked", text: "please continue" }),
+		)
+	})
+
 	it("shows a pending chat bubble when resuming a completed task from history", async () => {
 		mockTurnState = { phase: "completed", seq: 4 }
 		const historyConversation: ClineMessage[] = [

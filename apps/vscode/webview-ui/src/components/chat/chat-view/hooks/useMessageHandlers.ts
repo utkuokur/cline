@@ -309,10 +309,10 @@ export function useMessageHandlers(messages: ClineMessage[], chatState: ChatStat
 						}),
 					)
 					messageSent = true
-				} else if (clineAsk) {
-					// For resume_task and resume_completed_task, use yesButtonClicked to match Resume button behavior
-					// This ensures Enter key and Resume button work identically
-					if (clineAsk === "resume_task" || clineAsk === "resume_completed_task") {
+				} else if (clineAsk || turnState?.phase === "resumable") {
+					// Sending a message is the only way to resume a stopped task. Check the phase as well as the last row:
+					// a late row, such as command output, can follow the resume ask.
+					if (turnState?.phase === "resumable" || clineAsk === "resume_task" || clineAsk === "resume_completed_task") {
 						// Resuming a task opened from history rebuilds the SDK session before the
 						// extension echoes say:user_feedback, so without an optimistic bubble the
 						// user's message would not appear until the (slow) resume finishes — the

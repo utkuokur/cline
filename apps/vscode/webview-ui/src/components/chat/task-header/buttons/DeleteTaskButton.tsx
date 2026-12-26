@@ -11,6 +11,7 @@ const DeleteTaskButton: React.FC<{
 	<span className={cn("flex items-center", className)}>
 		<Button
 			aria-label="Delete Task"
+			className="hover:text-link hover:opacity-100"
 			disabled={!taskId}
 			onClick={(e) => {
 				e.preventDefault()

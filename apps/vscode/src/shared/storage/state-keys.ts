@@ -79,6 +79,7 @@ const GLOBAL_STATE_FIELDS = {
 	showAddContextButton: { default: false as boolean },
 	showMcpServersButton: { default: true as boolean },
 	showRulesButton: { default: true as boolean },
+	showCustomizeButton: { default: true as boolean },
 	vscodeTerminalExecutionMode: {
 		// Defaults only apply when no value is stored, so users who previously
 		// chose either mode keep their saved preference.

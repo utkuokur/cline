@@ -1,4 +1,4 @@
-import { ArrowLeftIcon } from "lucide-react"
+import { Undo2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -10,6 +10,7 @@ const NewTaskButton: React.FC<{
 		<span className={cn("flex items-center", className)}>
 			<Button
 				aria-label="Go Back"
+				className="hover:text-link hover:opacity-100 [&_svg]:size-3"
 				onClick={(e) => {
 					e.preventDefault()
 					e.stopPropagation()
@@ -17,7 +18,7 @@ const NewTaskButton: React.FC<{
 				}}
 				size="icon"
 				variant="icon">
-				<ArrowLeftIcon />
+				<Undo2Icon />
 			</Button>
 		</span>
 	)

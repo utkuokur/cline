@@ -33,6 +33,11 @@ const BUTTON_OPTIONS: { setting: TopBarButtonSetting | "showModelButton"; label:
 		label: "Show rules and skills button",
 		description: "Manage rules, workflows, hooks and skills from the top bar.",
 	},
+	{
+		setting: "showCustomizeButton",
+		label: "Show Customize button",
+		description: "Find and install skills, MCP servers and plugins from the top bar.",
+	},
 ]
 
 const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionProps) => {

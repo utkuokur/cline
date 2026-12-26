@@ -157,7 +157,6 @@ describe("ChatTextArea model label", () => {
 		expect(screen.queryByTestId("context-button")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("mcp-toggle")).not.toBeInTheDocument()
 		expect(screen.queryByTestId("rules-toggle")).not.toBeInTheDocument()
-		expect(screen.getByTestId("files-button")).toBeInTheDocument()
 		fireEvent.change(textarea, { target: { value: "@", selectionStart: 1 } })
 		expect(screen.queryByText("Problems")).not.toBeInTheDocument()
 	})
@@ -176,7 +175,6 @@ describe("ChatTextArea model label", () => {
 		expect(screen.queryByTestId("context-button")).not.toBeInTheDocument()
 		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-button", "false")
 		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-button", "false")
-		expect(screen.getByTestId("files-button")).toBeInTheDocument()
 	})
 
 	it("defaults to Act when the stored mode is Plan", () => {
@@ -201,7 +199,6 @@ describe("ChatTextArea controls in the VS Code title bar", () => {
 	it("draws only the model button in the webview", () => {
 		renderTextArea()
 
-		expect(screen.queryByTestId("files-button")).not.toBeInTheDocument()
 		expect(screen.getByTestId("model-button")).toHaveTextContent("text-only-model")
 		expect(screen.getByTestId("mcp-toggle")).toHaveAttribute("data-button", "false")
 		expect(screen.getByTestId("rules-toggle")).toHaveAttribute("data-button", "false")

@@ -7,7 +7,7 @@ import { PlanActMode, UpdateSettingsRequest } from "@shared/proto/cline/state"
 import { type SlashCommand } from "@shared/slashCommands"
 
 import { VSCodeButton } from "@vscode/webview-ui-toolkit/react"
-import { AtSignIcon, ChevronDownIcon, CpuIcon, PaperclipIcon, TriangleAlertIcon } from "lucide-react"
+import { AtSignIcon, ChevronDownIcon, CpuIcon, TriangleAlertIcon } from "lucide-react"
 import type React from "react"
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -1394,27 +1394,6 @@ const ChatTextArea = forwardRef<HTMLTextAreaElement, ChatTextAreaProps>(
 						</TooltipTrigger>
 					</Tooltip>
 				)}
-
-				<Tooltip>
-					<TooltipContent>Add Files & Images</TooltipContent>
-					<TooltipTrigger>
-						<VSCodeButton
-							appearance="icon"
-							aria-label="Add Files & Images"
-							className="p-0 m-0 flex items-center"
-							data-testid="files-button"
-							disabled={shouldDisableFilesAndImages}
-							onClick={() => {
-								if (!shouldDisableFilesAndImages) {
-									onSelectFilesAndImages()
-								}
-							}}>
-							<ButtonContainer>
-								<PaperclipIcon size={13} />
-							</ButtonContainer>
-						</VSCodeButton>
-					</TooltipTrigger>
-				</Tooltip>
 
 				{menus}
 			</ButtonGroup>

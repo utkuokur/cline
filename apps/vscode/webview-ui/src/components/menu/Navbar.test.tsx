@@ -5,12 +5,14 @@ import { Navbar } from "./Navbar"
 
 const navigateToChat = vi.fn()
 const navigateToSettings = vi.fn()
+const mocks = vi.hoisted(() => ({ showCustomizeButton: true }))
 
 vi.mock("../../context/ExtensionStateContext", () => ({
 	useExtensionState: () => ({
 		navigateToChat,
 		navigateToMarketplace: vi.fn(),
 		navigateToSettings,
+		showCustomizeButton: mocks.showCustomizeButton,
 	}),
 }))
 
@@ -39,6 +41,17 @@ describe("Navbar", () => {
 		expect(document.getElementById("cline-top-controls")).toBeInTheDocument()
 		expect(screen.queryByRole("button", { name: "New Task" })).not.toBeInTheDocument()
 		expect(screen.queryByTestId("mode-switch")).not.toBeInTheDocument()
+	})
+
+	it("hides Customize when it is switched off", () => {
+		const { unmount } = render(<Navbar />)
+		expect(screen.getByRole("button", { name: "Customize" })).toBeInTheDocument()
+		unmount()
+
+		mocks.showCustomizeButton = false
+		render(<Navbar />)
+		mocks.showCustomizeButton = true
+		expect(screen.queryByRole("button", { name: "Customize" })).not.toBeInTheDocument()
 	})
 
 	it("keeps the existing settings navigation action", () => {

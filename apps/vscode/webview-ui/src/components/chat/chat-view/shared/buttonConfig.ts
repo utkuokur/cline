@@ -137,12 +137,13 @@ export const BUTTON_CONFIGS: Record<string, ButtonConfig> = {
 		primaryAction: "new_task",
 		secondaryAction: undefined,
 	},
+	// No button: the user resumes by sending a message
 	resume_task: {
 		sendingDisabled: false,
-		enableButtons: true,
-		primaryText: "Resume Task",
+		enableButtons: false,
+		primaryText: undefined,
 		secondaryText: undefined,
-		primaryAction: "proceed",
+		primaryAction: undefined,
 		secondaryAction: undefined,
 	},
 	resume_completed_task: {

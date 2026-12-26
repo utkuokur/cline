@@ -441,6 +441,7 @@ message UpdateSettingsRequest {
   optional bool show_add_context_button = 49;
   optional bool show_mcp_servers_button = 50;
   optional bool show_rules_button = 51;
+  optional bool show_customize_button = 52;
 }
 
 message UpdateTerminalConnectionTimeoutRequest {

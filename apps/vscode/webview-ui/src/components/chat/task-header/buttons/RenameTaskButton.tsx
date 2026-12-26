@@ -10,6 +10,7 @@ const RenameTaskButton: React.FC<{
 	<span className={cn("flex items-center", className)}>
 		<Button
 			aria-label="Rename task"
+			className="hover:text-link hover:opacity-100"
 			disabled={!taskId}
 			onClick={(event) => {
 				event.preventDefault()

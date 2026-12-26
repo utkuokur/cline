@@ -98,7 +98,7 @@ const HistoryViewItem = ({ item, handleDeleteHistoryItem, handleTaskTitleUpdate 
 						{!isCloud && (
 							<Button
 								aria-label="Rename"
-								className="p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+								className="p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:text-link"
 								onClick={(e) => {
 									e.stopPropagation()
 									setIsEditingTitle(true)
@@ -111,7 +111,7 @@ const HistoryViewItem = ({ item, handleDeleteHistoryItem, handleTaskTitleUpdate 
 						)}
 						<Button
 							aria-label="Delete"
-							className="p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+							className="p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:text-link"
 							onClick={(e) => {
 								e.stopPropagation()
 								handleDeleteHistoryItem(item.id)
