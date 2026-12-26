@@ -95,18 +95,6 @@ const HistoryViewItem = ({ item, handleDeleteHistoryItem, handleTaskTitleUpdate 
 					)}
 					{isCloud && <CloudStatusPill status={item.cloudStatus} />}
 					<div className="flex gap-2 flex-shrink-0">
-						<Button
-							aria-label="Delete"
-							className="p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-							onClick={(e) => {
-								e.stopPropagation()
-								handleDeleteHistoryItem(item.id)
-							}}
-							variant="ghost">
-							<span className="flex items-center gap-1 text-xs">
-								<TrashIcon className="stroke-1" />
-							</span>
-						</Button>
 						{!isCloud && (
 							<Button
 								aria-label="Rename"
@@ -121,6 +109,18 @@ const HistoryViewItem = ({ item, handleDeleteHistoryItem, handleTaskTitleUpdate 
 								</span>
 							</Button>
 						)}
+						<Button
+							aria-label="Delete"
+							className="p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+							onClick={(e) => {
+								e.stopPropagation()
+								handleDeleteHistoryItem(item.id)
+							}}
+							variant="ghost">
+							<span className="flex items-center gap-1 text-xs">
+								<TrashIcon className="stroke-1" />
+							</span>
+						</Button>
 					</div>
 				</div>
 

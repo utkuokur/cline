@@ -96,12 +96,12 @@ describe("HistoryView", () => {
 		expect(mocks.showTaskWithId).toHaveBeenCalledTimes(1)
 	})
 
-	it("renames with the pencil next to the trash and has no star", async () => {
+	it("renames with the pencil left of the trash and has no star", async () => {
 		await renderList()
 		const row = screen.getAllByRole("listitem")[1]
 		const trash = within(row).getByRole("button", { name: "Delete" })
 		const pencil = within(row).getByRole("button", { name: "Rename" })
-		expect(trash.nextElementSibling).toBe(pencil)
+		expect(pencil.nextElementSibling).toBe(trash)
 		expect(screen.queryByRole("button", { name: /favorite/i })).not.toBeInTheDocument()
 
 		fireEvent.click(pencil)

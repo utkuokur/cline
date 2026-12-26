@@ -1,5 +1,7 @@
 import type { TopBarButtonSetting } from "@shared/composer-controls"
 import { VSCodeCheckbox, VSCodeLink } from "@vscode/webview-ui-toolkit/react"
+import { UserCircleIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import PreferredLanguageSetting from "../PreferredLanguageSetting"
@@ -35,7 +37,7 @@ const BUTTON_OPTIONS: { setting: TopBarButtonSetting | "showModelButton"; label:
 
 const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionProps) => {
 	const extensionState = useExtensionState()
-	const { telemetrySetting, remoteConfigSettings, showCost } = extensionState
+	const { telemetrySetting, remoteConfigSettings, showCost, navigateToAccount } = extensionState
 
 	const handleShowCostChange = (event: Event) => {
 		const target = event.target as HTMLInputElement
@@ -112,6 +114,16 @@ const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionP
 							privacy policy
 						</VSCodeLink>{" "}
 						for more details.
+					</p>
+				</div>
+
+				<div className="mb-[5px]">
+					<Button onClick={navigateToAccount} size="sm" variant="secondary">
+						<UserCircleIcon />
+						Account
+					</Button>
+					<p className="text-sm mt-[5px] text-description">
+						Sign in to Cline, or see the credits and usage of your account.
 					</p>
 				</div>
 			</Section>

@@ -5,6 +5,7 @@ import GeneralSettingsSection from "./GeneralSettingsSection"
 
 const mocks = vi.hoisted(() => ({
 	updateSetting: vi.fn(),
+	navigateToAccount: vi.fn(),
 	showCost: undefined as boolean | undefined,
 	buttons: {} as Record<string, boolean>,
 }))
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/context/ExtensionStateContext", () => ({
 	useExtensionState: () => ({
 		remoteConfigSettings: {},
+		navigateToAccount: mocks.navigateToAccount,
 		showCost: mocks.showCost,
 		...mocks.buttons,
 		telemetrySetting: "unset",
@@ -68,6 +70,16 @@ describe("GeneralSettingsSection cost preference", () => {
 		fireEvent.click(checkbox)
 
 		expect(mocks.updateSetting).toHaveBeenCalledWith("showCost", false)
+	})
+})
+
+describe("GeneralSettingsSection account button", () => {
+	it("opens the account page", () => {
+		render(<GeneralSettingsSection renderSectionHeader={() => null} />)
+
+		fireEvent.click(screen.getByRole("button", { name: "Account" }))
+
+		expect(mocks.navigateToAccount).toHaveBeenCalledTimes(1)
 	})
 })
 

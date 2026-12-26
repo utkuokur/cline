@@ -11,8 +11,9 @@ describe("title bar buttons in package.json", () => {
 		assert.deepEqual(contextKeys.sort(), [...TOP_BAR_BUTTON_SETTINGS].sort())
 	})
 
-	it("has no New Task button", () => {
-		assert.ok(!titleBar.some(({ command }) => command === "cline.plusButtonClicked"))
+	it("has no New Task or Account button", () => {
+		const removed = ["cline.plusButtonClicked", "cline.accountButtonClicked"]
+		assert.ok(!titleBar.some(({ command }) => removed.includes(command)))
 	})
 
 	it("only shows declared commands with an icon", () => {

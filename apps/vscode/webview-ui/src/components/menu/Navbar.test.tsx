@@ -8,7 +8,6 @@ const navigateToSettings = vi.fn()
 
 vi.mock("../../context/ExtensionStateContext", () => ({
 	useExtensionState: () => ({
-		navigateToAccount: vi.fn(),
 		navigateToChat,
 		navigateToMarketplace: vi.fn(),
 		navigateToSettings,
